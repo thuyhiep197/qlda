@@ -21,6 +21,7 @@ const ACTIONS: Record<string, { label: string; danger?: boolean }> = {
   api_key_viewed: { label: 'Xem lại API key' },
   user_created: { label: 'Tạo tài khoản', danger: true },
   user_updated: { label: 'Sửa tài khoản' },
+  user_deleted: { label: 'Xóa hẳn tài khoản', danger: true },
   user_permissions: { label: 'Phân quyền riêng cho người dùng', danger: true },
   role_created: { label: 'Tạo nhóm người dùng' },
   role_updated: { label: 'Sửa nhóm người dùng' },

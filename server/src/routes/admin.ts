@@ -179,6 +179,60 @@ r.post('/users/:id/reset-password', need('user.edit'), (req, res) => {
   res.json({ ok: true, password: DEFAULT_PASSWORD });
 });
 
+/** Dữ liệu công việc gắn với một tài khoản: còn thì không xoá hẳn được (chỉ khóa) */
+const USER_WORK_REFS: [string, string][] = [
+  ['issue (người thực hiện, người tạo, BA, Dev)', 'SELECT 1 FROM issues WHERE assignee_id = ?1 OR reporter_id = ?1 OR ba_id = ?1 OR dev_id = ?1'],
+  ['bình luận', 'SELECT 1 FROM comments WHERE author_id = ?1'],
+  ['tệp đính kèm', 'SELECT 1 FROM attachments WHERE uploader_id = ?1'],
+  ['lịch sử issue', 'SELECT 1 FROM issue_history WHERE user_id = ?1'],
+  ['liên kết issue', 'SELECT 1 FROM issue_links WHERE created_by = ?1'],
+  ['log work', 'SELECT 1 FROM worklogs WHERE user_id = ?1'],
+  ['trưởng dự án', 'SELECT 1 FROM projects WHERE lead_id = ?1'],
+  ['phụ trách mô-đun', 'SELECT 1 FROM components WHERE lead_id = ?1'],
+  ['khách hàng, dự án của khách hàng', 'SELECT 1 FROM customers WHERE created_by = ?1 UNION ALL SELECT 1 FROM sales_projects WHERE created_by = ?1'],
+  ['tệp, hoạt động của khách hàng', 'SELECT 1 FROM customer_files WHERE uploader_id = ?1 UNION ALL SELECT 1 FROM customer_activities WHERE user_id = ?1'],
+  ['bước hành trình', 'SELECT 1 FROM journey_steps WHERE assignee_id = ?1'],
+  ['công việc, cuộc gọi khách hàng', `SELECT 1 FROM customer_tasks WHERE assignee_id = ?1 OR created_by = ?1
+    UNION ALL SELECT 1 FROM customer_calls WHERE assignee_id = ?1 OR done_by = ?1 OR created_by = ?1`],
+  ['tài liệu nội bộ', 'SELECT 1 FROM doc_folders WHERE created_by = ?1 UNION ALL SELECT 1 FROM doc_files WHERE uploader_id = ?1'],
+  ['bài hướng dẫn', 'SELECT 1 FROM help_articles WHERE updated_by = ?1'],
+  ['thông báo đã gửi cho người khác', 'SELECT 1 FROM notifications WHERE actor_id = ?1 AND user_id <> ?1'],
+  ['quản lý trực tiếp của người khác', 'SELECT 1 FROM users WHERE manager_id = ?1'],
+];
+
+/**
+ * Xoá hẳn tài khoản (quyền Tài khoản – Xóa): chỉ tài khoản đã khóa, chưa từng đăng nhập và chưa có dữ liệu công việc
+ * (VD tài khoản tạo trùng). Gỡ khỏi dự án, khách hàng, người theo dõi, quyền riêng, khóa API rồi xoá.
+ */
+r.delete('/users/:id', need('user.delete'), (req, res) => {
+  const id = Number(req.params.id);
+  const u = get<{ id: number; username: string; full_name: string; is_admin: number; is_active: number; last_login_at: string | null }>(
+    'SELECT id, username, full_name, is_admin, is_active, last_login_at FROM users WHERE id = ?', id);
+  if (!u) throw notFound();
+  guardAdminAccount(req.user, u);
+  if (id === req.user.id) throw badRequest('Không thể tự xoá tài khoản của mình');
+  if (u.is_admin) throw badRequest('Không xoá được tài khoản Quản trị hệ thống');
+  if (u.is_active) throw badRequest('Khóa tài khoản trước rồi mới xoá');
+  if (u.last_login_at) throw badRequest('Tài khoản đã từng đăng nhập nên chỉ khóa, không xoá hẳn');
+  const used = USER_WORK_REFS.filter(([, sql]) => get(sql, id)).map(([label]) => label);
+  if (used.length) throw badRequest(`Tài khoản đã có dữ liệu (${used.join(', ')}) nên chỉ khóa, không xoá hẳn`);
+  const projects = all<{ project_id: number }>('SELECT DISTINCT project_id FROM project_people WHERE user_id = ?', id).map((x) => x.project_id);
+  try {
+    tx(() => {
+      for (const t of ['project_people', 'project_members', 'issue_watchers', 'notifications', 'saved_filters', 'user_permissions', 'api_keys',
+        'customer_owners', 'sales_project_owners', 'journey_step_supporters']) run(`DELETE FROM ${t} WHERE user_id = ?`, id);
+      run('UPDATE staff SET user_id = NULL WHERE user_id = ?', id);
+      run('DELETE FROM users WHERE id = ?', id);
+    });
+  } catch (e: any) {
+    // Bảng mới tham chiếu tài khoản mà danh sách trên chưa có: khóa ngoại chặn lại, không xoá gì
+    if (/FOREIGN KEY/i.test(String(e?.message))) throw badRequest('Tài khoản đã có dữ liệu nên chỉ khóa, không xoá hẳn');
+    throw e;
+  }
+  audit(req, 'user_deleted', { target: u.username, detail: { full_name: u.full_name, du_an: projects.length } });
+  res.json({ ok: true });
+});
+
 // ---------------------------------------------------------------------------
 // Vai trò & quyền
 // ---------------------------------------------------------------------------

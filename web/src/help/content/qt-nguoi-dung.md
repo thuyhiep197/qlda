@@ -20,7 +20,7 @@ Mở bằng menu **Quản trị → Người dùng**.
 2. **Đăng xuất tất cả mọi người** — nút khẩn cấp, chỉ tài khoản Quản trị hệ thống thấy.
 3. **+ Tạo tài khoản**.
 4. **Trạng thái** — **Hoạt động** hoặc **Đã khóa** (dòng bị khóa hiện mờ).
-5. **Thao tác** trên từng dòng (rê chuột vào biểu tượng để xem tên): **Phân quyền**, **Sửa**, **Đặt lại mật khẩu**, **Khóa tài khoản** / **Mở khóa tài khoản**.
+5. **Thao tác** trên từng dòng (rê chuột vào biểu tượng để xem tên): **Phân quyền**, **Sửa**, **Đặt lại mật khẩu**, **Khóa tài khoản** / **Mở khóa tài khoản**, **Xóa hẳn tài khoản** (chỉ hiện ở tài khoản đã khóa và chưa từng đăng nhập).
 
 Nếu có tài khoản chưa được chọn nhóm, đầu trang hiện thông báo đỏ "Có … tài khoản chưa có nhóm người dùng" — bấm **Sửa** ở các tài khoản đó để chọn nhóm.
 
@@ -69,6 +69,16 @@ Khi đã chọn phòng ban thì phải tích ít nhất một vị trí. Chọn 
 Dùng khi nhân sự nghỉ việc hoặc nghi tài khoản bị lộ. Bạn không tự khóa tài khoản của chính mình được.
 :::
 
+:::perm user.delete
+### Xóa hẳn tài khoản
+
+1. Khóa tài khoản trước.
+2. Bấm biểu tượng **Xóa hẳn tài khoản** (thùng rác) → xác nhận.
+3. Tài khoản bị gỡ khỏi mọi dự án, khách hàng, người theo dõi rồi bị xóa, không khôi phục được.
+
+Chỉ xóa được tài khoản **chưa từng đăng nhập** và **chưa có dữ liệu công việc** (issue, bình luận, log work, tài liệu…), VD tài khoản tạo trùng. Tài khoản đã có dữ liệu thì chỉ khóa.
+:::
+
 :::perm user.edit
 ### Mở khóa tài khoản
 
@@ -114,4 +124,4 @@ Họ đã nhập sai mật khẩu 5 lần liên tiếp. Bấm **Mở khóa tài 
 Dòng đó là tài khoản Quản trị hệ thống (chỉ Quản trị hệ thống thao tác được), là chính bạn (không tự khóa), hoặc bạn chưa có quyền tương ứng — xem [Quyền của tôi](/help/quyen-cua-toi).
 
 **Xóa hẳn tài khoản được không?**
-Không. Tài khoản chỉ khóa để giữ lịch sử công việc, bình luận, nhật ký của người đó.
+Chỉ với tài khoản đã khóa, chưa từng đăng nhập và chưa có dữ liệu công việc (VD tạo trùng), bằng nút **Xóa hẳn tài khoản**. Tài khoản đã dùng thì chỉ khóa, để giữ lịch sử công việc, bình luận, nhật ký của người đó.

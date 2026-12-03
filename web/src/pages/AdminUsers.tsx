@@ -1,6 +1,6 @@
 import { Fragment, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound, Lock, LockOpen, Pencil, ShieldCheck } from 'lucide-react';
+import { KeyRound, Lock, LockOpen, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { api, refreshAll } from '../api';
 import { canManageAccountPermissions, hasPerm, useDepartments, useMe, useRoles } from '../hooks';
 import { suggestPlacement } from '../people';
@@ -75,6 +75,11 @@ export default function AdminUsers() {
     try { await api.patch(`/users/${u.id}`, { is_active: !u.is_active }); await refreshAll(); } catch (e) { toastError(e); }
   };
 
+  const removeUser = async (u: User) => {
+    if (!confirm(`Xóa hẳn tài khoản ${u.full_name} (@${u.username})? Tài khoản bị gỡ khỏi mọi dự án, khách hàng và không khôi phục được.`)) return;
+    try { await api.del(`/users/${u.id}`); toast('Đã xóa tài khoản'); await refreshAll(); } catch (e) { toastError(e); }
+  };
+
   const list = users?.filter((u) =>
     (picked != null ? u.id === picked : matchAccount(u, filter)) &&
     (!roleFilter || (roleFilter === 'none' ? !u.default_role_id : String(u.default_role_id) === roleFilter)));
@@ -137,6 +142,9 @@ export default function AdminUsers() {
                   {u.id !== me?.id && hasPerm(me, u.is_active ? 'user.delete' : 'user.edit') && (!u.is_admin || !!me?.is_admin) && (u.is_active
                     ? <button className="icon-btn" aria-label="Khóa tài khoản" data-tip="Khóa tài khoản" onClick={() => toggleActive(u)}><Lock size={16} /></button>
                     : <button className="icon-btn" aria-label="Mở khóa tài khoản" data-tip="Mở khóa tài khoản" onClick={() => toggleActive(u)}><LockOpen size={16} /></button>)}
+                  {/* Xoá hẳn: chỉ tài khoản đã khóa, chưa từng đăng nhập (VD tạo trùng); server kiểm tra thêm dữ liệu công việc */}
+                  {u.id !== me?.id && !u.is_active && !u.last_login_at && !u.is_admin && hasPerm(me, 'user.delete') &&
+                    <button className="icon-btn danger" aria-label="Xóa hẳn tài khoản" data-tip="Xóa hẳn tài khoản (chưa từng đăng nhập)" onClick={() => removeUser(u)}><Trash2 size={16} /></button>}
                 </td>
               </tr>
             ))}
