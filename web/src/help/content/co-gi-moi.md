@@ -7,6 +7,10 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 19/12/2026 — Sắp xếp danh sách khách hàng, danh sách dự án
+- Hai danh sách có ô **Sắp xếp**: **Ngày tạo mới nhất** (mặc định), **Tên A-Z**, **Khu vực tỉnh/thành phố** (theo mã đơn vị hành chính). Cột bên trái đổi thứ tự theo.
+- Khách hàng vẫn gom theo tỉnh/thành phố: ở kiểu Ngày tạo mới nhất, tỉnh có khách hàng mới tạo gần nhất lên đầu. Xem [Không gian Khách hàng](/help/kh-tong-quan), [Danh sách dự án](/help/da-danh-sach).
+
 ## 10/11/2026 — Báo cáo khách hàng theo sản phẩm
 - Phân hệ Khách hàng có nút xanh lá **Báo cáo theo sản phẩm** trên thanh trên cùng (cạnh nút **Tạo khách hàng**): mỗi sản phẩm có bao nhiêu khách hàng, theo từng tình trạng, và hiện trạng tương tác — trao đổi gần nhất, lịch gọi, hành trình, việc đang mở. Bấm một sản phẩm để xem từng khách hàng; có **Xuất Excel**. Xem [Báo cáo khách hàng theo sản phẩm](/help/kh-bao-cao-san-pham).
 - Màn báo cáo có dòng **Sản phẩm**: bấm **+ Chọn sản phẩm…** để chọn một hoặc nhiều sản phẩm trong toàn bộ danh mục, báo cáo thống kê theo các sản phẩm đã chọn; Xuất Excel theo đúng nội dung đang xem.

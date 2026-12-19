@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, Outlet, useMatch, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, LayoutList, Search, Star } from 'lucide-react';
-import { useProjects } from '../hooks';
+import { hasPerm, useMe, useProjects } from '../hooks';
+import { compareBy, useListSort, type ListSort } from '../list-sort';
 import type { ProjectSummary } from '../types';
 import { fold } from '../customer-filter';
 import { colorOf } from '../util';
@@ -11,6 +12,13 @@ export function useProjectGroup(projects: ProjectSummary[] | undefined): 'mine' 
   const [params] = useSearchParams();
   const hasMine = (projects || []).some((p) => p.my_role);
   return params.get('g') === 'all' || (params.get('g') !== 'mine' && !hasMine) ? 'all' : 'mine';
+}
+
+/** Kiểu sắp xếp danh sách dự án; theo tỉnh/thành phố của khách hàng cần Thông tin khách hàng – Xem (không có thì về ngày tạo mới nhất) */
+export function useProjectSort(): [ListSort, (v: ListSort) => void] {
+  const { data: me } = useMe();
+  const [sort, setSort] = useListSort('projects');
+  return [sort === 'region' && !hasPerm(me, 'customer.view') ? 'newest' : sort, setSort];
 }
 
 /**
@@ -31,6 +39,7 @@ function ProjectTree() {
   const match = useMatch('/p/:key/*');
   const current = match?.params.key?.toUpperCase();
   const group = useProjectGroup(projects);
+  const [sort] = useProjectSort();
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState('');
   const hit = (p: ProjectSummary) => !q.trim() || fold(`${p.name} ${p.key} ${p.customer ?? ''}`).includes(fold(q.trim()));
@@ -51,7 +60,7 @@ function ProjectTree() {
               <Link to={`/projects?g=${key}`} className="cw-group-link">{icon}<span className="grow ellipsis">{label}</span></Link>
               <span className="cw-count">{items.length}</span>
             </div>
-            {open && items.filter(hit).map((p) => (
+            {open && items.filter(hit).sort(compareBy(sort)).map((p) => (
               <Link key={p.id} to={`/p/${p.key}?g=${key}`} title={p.customer ? `${p.name} — ${p.customer}` : p.name}
                 className={`cw-sub ${p.key === current && group === key ? 'active' : ''}`}>
                 <span className="proj-dot sm" style={{ background: colorOf(p.key) }}>{p.key.slice(0, 2)}</span>

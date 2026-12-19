@@ -87,8 +87,10 @@ r.get('/', (req, res) => {
   const ids = accessibleProjectIds(req.user);
   // Dự án đã lưu trữ (trong phạm vi được vào): người có quyền Dự án – Lưu trữ xem lại để khôi phục
   const showArchived = req.query.archived === '1' && userPermissions(req.user).has('project.delete');
+  // Tỉnh/thành phố của khách hàng (để sắp xếp theo khu vực): cần Thông tin khách hàng – Xem
+  const province = userPermissions(req.user).has('customer.view') ? '(SELECT c.province_code FROM customers c WHERE c.id = p.customer_id) AS province_code,' : '';
   const rows = all(`
-    SELECT p.*, u.full_name AS lead_name, ${PROJECT_ROLES.map((r) => `${namesSql('project_people', 'project_id', 'p.id', r)} AS ${r}_names`).join(', ')},
+    SELECT p.*, ${province} u.full_name AS lead_name, ${PROJECT_ROLES.map((r) => `${namesSql('project_people', 'project_id', 'p.id', r)} AS ${r}_names`).join(', ')},
       (SELECT COUNT(*) FROM project_members pm WHERE pm.project_id = p.id) AS member_count,
       (SELECT COUNT(*) FROM issues i JOIN statuses s ON s.id = i.status_id
         WHERE i.project_id = p.id AND s.category <> 'done') AS open_count,

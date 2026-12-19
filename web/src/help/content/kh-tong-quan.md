@@ -27,6 +27,14 @@ Bấm **Khách hàng** trên thanh bên trái để mở. Màn hình chia làm h
 - **Khách hàng của tôi**: khách hàng bạn là **Sale** hoặc **AM**, hoặc bạn tham gia một dự án của khách hàng (Sale, AM, BA/PM, Dev, Tester của dự án; người thực hiện / phối hợp một bước hành trình; người được giao một công việc). Khi bạn chưa phụ trách khách hàng nào, màn hình tự mở **Tất cả khách hàng**.
 - **Tất cả khách hàng**: mọi khách hàng bạn được xem. Người có quyền **Thông tin khách hàng – Xem tất cả** thấy mọi khách hàng của công ty; người chỉ có quyền **Xem** chỉ thấy khách hàng mình liên quan như trên.
 
+## Sắp xếp danh sách
+
+Chọn ở ô **Sắp xếp** cạnh ô tìm kiếm của bảng; cây bên trái đổi thứ tự theo. Khách hàng luôn được gom theo tỉnh/thành phố, khách hàng chưa có tỉnh xếp cuối. Máy bạn sẽ nhớ lựa chọn này.
+
+- **Ngày tạo mới nhất** (mặc định): tỉnh có khách hàng mới tạo gần nhất lên đầu; trong tỉnh, khách hàng mới tạo xếp trước.
+- **Tên A-Z**: tỉnh và khách hàng đều theo tên.
+- **Khu vực tỉnh/thành phố**: tỉnh theo thứ tự mã đơn vị hành chính (01 Hà Nội … 96 Cà Mau); trong tỉnh, khách hàng theo tên.
+
 ## Đọc bảng danh sách
 
 | Cột | Ý nghĩa |

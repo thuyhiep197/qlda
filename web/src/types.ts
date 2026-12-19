@@ -172,6 +172,9 @@ export interface ProjectSummary {
   status_reason: string;
   customer_id: number | null;
   customer: string | null;
+  created_at: string;
+  /** Tỉnh/thành phố của khách hàng (để sắp xếp) — chỉ có khi được xem Thông tin khách hàng */
+  province_code?: string | null;
   priority: string | null;
   project_status: string | null;
   /** Họ tên người theo vai trò (BA/PM, Dev, Tester, AM, Sale), cách nhau dấu phẩy */

@@ -16,7 +16,7 @@ keywords: dự án của tôi, tất cả dự án, tạo dự án, lưu trữ, 
 ![Màn hình Danh sách dự án](/help/img/da-danh-sach.webp)
 
 1. **Cột trái** — hai nhóm **Dự án của tôi** (dự án bạn là thành viên) và **Tất cả dự án** (mọi dự án bạn được vào). Ô **Tìm dự án, khách hàng…** lọc nhanh theo tên, mã dự án hoặc tên khách hàng; bấm tên dự án để mở thẳng.
-2. **Thanh lọc** — lọc theo tên, mã, khách hàng, nhân sự; lọc **Trạng thái** và **Ưu tiên**. Góc phải hiện số dự án đang khớp.
+2. **Thanh lọc** — lọc theo tên, mã, khách hàng, nhân sự; lọc **Trạng thái** và **Ưu tiên**; chọn kiểu **Sắp xếp**. Góc phải hiện số dự án đang khớp.
 3. **Bảng dự án** — các cột **Tên dự án, Khách hàng, Ưu tiên, Trạng thái, BA/PM, Dev, Tester, AM, Sale, Loại** (Scrum hoặc Kanban).
 4. **Tạo dự án** — nút trên thanh trên cùng, chỉ hiện khi bạn có quyền tạo dự án.
 
@@ -26,7 +26,13 @@ keywords: dự án của tôi, tất cả dự án, tạo dự án, lưu trữ, 
 - Không có ô đó: chỉ thấy dự án bạn là **thành viên** (có tên ở ô BA/PM, Dev, Tester, AM hoặc Sale của dự án) và (khi có quyền **Thông tin khách hàng – Xem**) dự án sản xuất gắn với khách hàng / dự án của khách hàng trong phạm vi bạn được xem.
 - Không có ô **Xem** nào của phân hệ Dự án thì không thấy menu **Dự án**.
 
-Danh sách sắp dự án đang chạy lên trước, dự án **Chưa bắt đầu** xuống sau; trong mỗi nhóm xếp theo ưu tiên rồi theo tên.
+## Sắp xếp danh sách
+
+Chọn ở ô **Sắp xếp** trên thanh lọc; cột trái đổi thứ tự theo. Máy bạn sẽ nhớ lựa chọn này.
+
+- **Ngày tạo mới nhất** (mặc định): dự án mới tạo lên trước.
+- **Tên A-Z**: theo tên dự án.
+- **Khu vực tỉnh/thành phố**: theo tỉnh/thành phố của khách hàng, thứ tự theo mã đơn vị hành chính (01 Hà Nội … 96 Cà Mau); cùng tỉnh thì theo tên dự án. Dự án chưa có khách hàng hoặc khách hàng chưa có tỉnh xếp cuối. Kiểu này chỉ hiện khi bạn có quyền **Thông tin khách hàng – Xem**.
 
 ## Cột Trạng thái
 

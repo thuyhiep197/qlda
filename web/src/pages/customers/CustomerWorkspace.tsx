@@ -9,6 +9,8 @@ import type { CustomerRef } from './manage';
 import { byProvince, callAlertText, CUSTOMER_STATUS_CLASS, customerTree, filterCustomers, NO_PERSON, salesStatusClass, worstCallAlert } from '../../customer-filter';
 import { colorOf, fmtDate } from '../../util';
 import { useCustomers } from '../Customers';
+import { useListSort } from '../../list-sort';
+import { SortSelect } from '../../components/SortSelect';
 import { Empty, Spinner } from '../../components/ui';
 import JourneyPane from './JourneyPane';
 import CustomerSide from './CustomerSide';
@@ -63,6 +65,7 @@ function CustomerTree({ customers, group, current, currentProject, archived, set
   customers: Customer[]; group: 'mine' | 'all'; current: number | null; currentProject: number | null; archived: boolean; setArchived: (v: boolean) => void; report: boolean;
 }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [sort] = useListSort('customers');
   const [q, setQ] = useState('');
   const can = useCan();
   // Dự án trong phạm vi (server đã lọc; không có Dự án của khách hàng – Xem thì chỉ tên); cảnh báo lịch gọi (Trao đổi – Xem);
@@ -88,7 +91,7 @@ function CustomerTree({ customers, group, current, currentProject, archived, set
               <Link to={`/customers?g=${key}`} className="cw-group-link">{icon}<span className="grow ellipsis">{label}</span></Link>
               <span className="cw-count">{items.length}</span>
             </div>
-            {open && byProvince(tree).map(({ province, items: inProvince }) => {
+            {open && byProvince(tree, sort).map(({ province, items: inProvince }) => {
               // Tỉnh/thành phố: mở sẵn ở tỉnh chứa khách hàng đang xem, khi tìm kiếm; bấm mũi tên để mở / thu gọn
               const pk = `${key}:p:${province}`;
               const pOpen = searching || (closed[pk] === undefined ? inProvince.some((t) => t.customer.id === current) && group === key : !closed[pk]);
@@ -181,6 +184,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
   const g = params.get('g') ? `?g=${params.get('g') === 'all' ? 'all' : 'mine'}` : '';
   const person = (v: string | null) => (v === NO_PERSON ? 'Chưa phân công' : v);
   const presetLabel = [params.get('status') && `Tình trạng ${params.get('status')}`, params.get('kd') && `Sale: ${person(params.get('kd'))}`, params.get('am') && `AM: ${person(params.get('am'))}`].filter(Boolean).join(' · ');
+  const [sort, setSort] = useListSort('customers');
   const projectCount = list.reduce((n, c) => n + (c.sales_projects?.length ?? 0), 0);
   // Cột theo quyền Xem: Hành trình, Sản xuất (Kế hoạch), Làm việc gần nhất (Trao đổi)
   const can = useCan();
@@ -195,6 +199,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
       <div className="cw-toolbar">
         <h2 className="cw-title">{title} <HelpButton /></h2>
         <div className="cw-search grow"><Search size={14} /><input placeholder="Tìm theo khách hàng, dự án, tỉnh, sản phẩm, đầu mối, nhân viên phụ trách…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <SortSelect value={sort} onChange={setSort} />
       </div>
       {presetLabel && <div className="preset-filter small">Đang lọc: <b>{presetLabel}</b> <Link to={`/customers${g}`}>Bỏ lọc</Link></div>}
       {!list.length ? <Empty title={total ? 'Không có khách hàng phù hợp' : 'Chưa có khách hàng nào bạn được xem'}>
@@ -204,7 +209,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
             <thead><tr><th className="num">STT</th><th>Khách hàng / Dự án</th>{info && <><th>Sản phẩm</th><th>Tình trạng</th></>}{col.journey && <th>Hành trình</th>}{info && <><th>Sale</th><th>AM</th></>}
               {col.production && <th>Sản xuất</th>}{canInfo && <th>Đầu mối</th>}{col.talk && <th>Làm việc gần nhất</th>}</tr></thead>
             {/* Gom theo tỉnh/thành phố (như cây bên trái): dòng tỉnh → khách hàng → dự án; STT đánh liên tục */}
-            <tbody>{byProvince(list.map((c) => ({ customer: c }))).map(({ province, items }) => (
+            <tbody>{byProvince(list.map((c) => ({ customer: c })), sort).map(({ province, items }) => (
               <Fragment key={province}>
                 <tr className="cw-row-prov"><td colSpan={cols}><MapPin size={13} /> {province} <span className="muted small">· {items.length} khách hàng</span></td></tr>
                 {items.map(({ customer: c }) => { const i = stt++; return (

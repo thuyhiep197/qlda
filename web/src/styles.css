@@ -1310,3 +1310,6 @@ h1 .help-inline, h2 .help-inline { display: inline-flex; vertical-align: -5px; m
 .pr-pick select { font-size: 13px; padding: 4px 8px; }
 .pr-none { padding: 10px 12px; background: var(--surface); border-left: 2px solid var(--primary); }
 .pr-content { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+
+/* Ô chọn kiểu sắp xếp ở danh sách khách hàng, danh sách dự án */
+.cw-toolbar .sort-select { width: auto; max-width: 100%; }

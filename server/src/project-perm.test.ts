@@ -214,3 +214,12 @@ test('migration v30 grants Dự án – Xem to roles and user extras with any pr
   migrate();
   for (const p of NEW) assert.equal(perms(plain).filter((x) => x === p).length, 1);
 });
+
+test('project list gives the customer province code (region sort) only with Thông tin khách hàng – Xem', async () => {
+  run("INSERT INTO geo_provinces(code, name) VALUES ('46', 'Thành phố Huế')");
+  run("UPDATE customers SET province_code = '46' WHERE id = ?", cust);
+  const row = async (u: number) => (await api(u, 'GET', '/projects')).body.find((x: any) => x.key === 'PZ');
+  assert.equal((await row(crm)).province_code, '46');
+  assert.ok((await row(crm)).created_at);
+  assert.ok(!('province_code' in await row(board)));
+});

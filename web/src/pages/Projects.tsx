@@ -4,10 +4,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { matchPerson, NO_PERSON } from '../customer-filter';
 import { api, refreshAll } from '../api';
 import { useMe, hasPerm } from '../hooks';
-import { useProjectGroup } from './ProjectShell';
+import { useProjectGroup, useProjectSort } from './ProjectShell';
 import type { ProjectSummary } from '../types';
 import { colorOf, lozengeOf, PROJECT_PRIORITIES, PROJECT_STATUSES, STAFF_POSITIONS } from '../util';
 import { ProjectInfoFields, projectInfoOf, splitNames } from '../components/ProjectInfoFields';
+import { SortSelect } from '../components/SortSelect';
+import { compareBy } from '../list-sort';
 import { Empty, Modal, Spinner, toast, toastError } from '../components/ui';
 import { HelpButton } from '../help/HelpMenu';
 
@@ -39,11 +41,9 @@ export default function Projects() {
     } catch (e) { toastError(e); }
   };
 
-  // Sắp: dự án đang chạy trước, chưa chạy (Chưa bắt đầu / chưa rõ trạng thái) sau; trong mỗi nhóm theo ưu tiên (Rất cao trước) rồi theo tên
-  const rank = (v: string | null) => { const i = PROJECT_PRIORITIES.findIndex(([n]) => n === v); return i < 0 ? 99 : i; };
   const q = filter.trim().toLowerCase();
   const statusOf = (p: ProjectSummary) => p.project_status || p.status_auto || '';
-  const notRunning = (p: ProjectSummary) => (!statusOf(p) || statusOf(p) === 'Chưa bắt đầu' ? 1 : 0);
+  const [sort, setSort] = useProjectSort();
   const group = useProjectGroup(projects);
   const list = projects
     ?.filter((p) => archived || group === 'all' || p.my_role)
@@ -51,7 +51,7 @@ export default function Projects() {
     .filter((p) => !statusF || statusOf(p) === (statusF === '-' ? '' : statusF))
     .filter((p) => !priorityF || (p.priority || '') === (priorityF === '-' ? '' : priorityF))
     .filter((p) => matchPerson(p.ba_names, baF) && matchPerson(p.dev_names, devF))
-    .sort((a, b) => notRunning(a) - notRunning(b) || rank(a.priority) - rank(b.priority) || a.name.localeCompare(b.name, 'vi'));
+    .sort(compareBy(sort));
   const canArchive = hasPerm(me, 'project.delete');
   const canSeeCustomer = hasPerm(me, 'customer.view');
 
@@ -74,6 +74,7 @@ export default function Projects() {
           {PROJECT_PRIORITIES.map(([n]) => <option key={n} value={n}>{n}</option>)}
           <option value="-">(Chưa có ưu tiên)</option>
         </select>
+        <SortSelect value={sort} onChange={setSort} region={canSeeCustomer} />
         {list && projects && <span className="muted small">{list.length}/{projects.length} dự án</span>}
       </div>
       {presetLabel && <div className="preset-filter small">Đang lọc: <b>{presetLabel}</b> <a onClick={clearPeople}>Bỏ lọc</a></div>}

@@ -138,7 +138,7 @@ test('left tree groups customers by province (A→Z, no province last); typing a
     { name: 'Khách lẻ', province_name: null, sales_projects: [] },
     { name: 'Xã Lục Nam', province_name: 'Tỉnh Bắc Ninh', sales_projects: [] },
   ];
-  const g = byProvince(customerTree(cs, ''));
+  const g = byProvince(customerTree(cs, ''), 'az');
   assert.deepEqual(g.map((x) => x.province), ['Tỉnh Bắc Ninh', 'Thành phố Hà Nội', 'Tỉnh Sơn La', NO_PROVINCE]);
   assert.deepEqual(customerTree(cs, 'son la').map((t) => t.customer.name), ['Sở GD & ĐT']);
 });
