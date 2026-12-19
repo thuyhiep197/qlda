@@ -6,7 +6,7 @@ import { api, refreshAll } from '../api';
 import { useMe, hasPerm } from '../hooks';
 import { useProjectGroup, useProjectSort } from './ProjectShell';
 import type { ProjectSummary } from '../types';
-import { colorOf, lozengeOf, PROJECT_PRIORITIES, PROJECT_STATUSES, STAFF_POSITIONS } from '../util';
+import { colorOf, fmtDate, lozengeOf, PROJECT_PRIORITIES, PROJECT_STATUSES, STAFF_POSITIONS } from '../util';
 import { ProjectInfoFields, projectInfoOf, splitNames } from '../components/ProjectInfoFields';
 import { SortSelect } from '../components/SortSelect';
 import { compareBy } from '../list-sort';
@@ -86,13 +86,14 @@ export default function Projects() {
         <div className="table-wrap">
         <table className="table table-projects">
           <thead>
-            <tr><th>Tên dự án</th><th>Khách hàng</th><th>Ưu tiên</th><th>Trạng thái</th><th>BA/PM</th><th>Dev</th><th>Tester</th><th>AM</th><th>Sale</th><th>Loại</th>{canArchive && <th />}</tr>
+            <tr><th>Tên dự án</th><th>Ngày tạo</th><th>Khách hàng</th><th>Ưu tiên</th><th>Trạng thái</th><th>BA/PM</th><th>Dev</th><th>Tester</th><th>AM</th><th>Sale</th><th>Loại</th>{canArchive && <th />}</tr>
           </thead>
           <tbody>
             {list.map((p) => (
               <tr key={p.id}>
                 <td className="proj-name"><Link to={`/p/${p.key}`} className="row gap-sm" style={{ alignItems: 'flex-start' }}><span className="proj-dot" style={{ background: colorOf(p.key), flexShrink: 0 }}>{p.key.slice(0, 2)}</span> <b>{p.name}</b></Link></td>
-                <td>{canSeeCustomer && p.customer_id ? <Link to={`/customers/${p.customer_id}`}>{p.customer}</Link> : p.customer}</td>
+                <td className="nowrap">{fmtDate(p.created_at)}</td>
+                <td className="proj-cust">{canSeeCustomer && p.customer_id ? <Link to={`/customers/${p.customer_id}`}>{p.customer}</Link> : p.customer}</td>
                 <td>{p.priority && <span className={lozengeOf(PROJECT_PRIORITIES, p.priority)}>{p.priority}</span>}</td>
                 <td><ProjectStatus p={p} /></td>
                 {STAFF_POSITIONS.map((sp) => <td key={sp.key} className="people">{splitNames(p[`${sp.field}_names`]).map((n) => <div key={n}>{n}</div>)}</td>)}

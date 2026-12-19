@@ -17,7 +17,7 @@ keywords: dự án của tôi, tất cả dự án, tạo dự án, lưu trữ, 
 
 1. **Cột trái** — hai nhóm **Dự án của tôi** (dự án bạn là thành viên) và **Tất cả dự án** (mọi dự án bạn được vào). Ô **Tìm dự án, khách hàng…** lọc nhanh theo tên, mã dự án hoặc tên khách hàng; bấm tên dự án để mở thẳng.
 2. **Thanh lọc** — lọc theo tên, mã, khách hàng, nhân sự; lọc **Trạng thái** và **Ưu tiên**; chọn kiểu **Sắp xếp**. Góc phải hiện số dự án đang khớp.
-3. **Bảng dự án** — các cột **Tên dự án, Khách hàng, Ưu tiên, Trạng thái, BA/PM, Dev, Tester, AM, Sale, Loại** (Scrum hoặc Kanban).
+3. **Bảng dự án** — các cột **Tên dự án, Ngày tạo, Khách hàng, Ưu tiên, Trạng thái, BA/PM, Dev, Tester, AM, Sale, Loại** (Scrum hoặc Kanban).
 4. **Tạo dự án** — nút trên thanh trên cùng, chỉ hiện khi bạn có quyền tạo dự án.
 
 ## Bạn thấy những dự án nào

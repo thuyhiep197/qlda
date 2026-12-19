@@ -846,8 +846,11 @@ div.bad .lucide, div.warn .lucide { margin-top: 3px; }
 .staff-picker .chip-unknown { background: var(--sunken); text-decoration: underline dotted; }
 .staff-picker select { width: auto; font-size: 12px; padding: 2px 6px; }
 .table-projects td { font-size: 13px; vertical-align: top; }
-.table-projects td.proj-name { min-width: 240px; max-width: 360px; }
-.table-projects td.people { min-width: 90px; max-width: 160px; }
+.table-projects th, .table-projects td { padding-left: 8px; padding-right: 8px; }
+.table-projects td.proj-name { min-width: 210px; max-width: 340px; }
+.table-projects td.proj-cust { min-width: 130px; max-width: 220px; }
+.table-projects td.people { min-width: 100px; max-width: 150px; }
+.cw-page > .page:has(.table-projects) { max-width: none; }
 .table-projects .lozenge { text-transform: none; font-size: 12px; font-weight: 600; }
 
 /* Kế hoạch chi tiết: nút + thêm việc trên từng dòng (hiện khi rê chuột) và dòng nhập nhanh */
@@ -1209,6 +1212,19 @@ a.cw-proj-link:hover { background: var(--hover); text-decoration: none; }
 .cw-left > .cw-group > .cw-sub.cw-prow .cw-caret { pointer-events: none; }
 .cw-left > .cw-group > .cw-sub.cw-crow { padding-left: 30px; }
 .cw-left > .cw-group > .cw-sub.cw-proj { padding-left: 86px; }
+/* Bảng khách hàng: cột ngắn (ngày, mã) vừa nội dung, phần rộng còn lại dồn cho tên; màn hẹp thì cuộn ngang */
+.cw-cust-table { min-width: 1240px; }
+.cw-cust-table th { white-space: normal; vertical-align: bottom; }
+.cw-cust-table th, .cw-cust-table td { padding-left: 8px; padding-right: 8px; }
+.cw-cust-table .c-stt { width: 40px; }
+.cw-cust-table .c-name { min-width: 240px; }
+.cw-cust-table .c-date { width: 84px; }
+.cw-cust-table .c-product { width: 150px; }
+.cw-cust-table .c-status { width: 130px; }
+.cw-cust-table .c-journey { width: 140px; }
+.cw-cust-table .c-person { width: 112px; }
+.cw-cust-table .c-prod { width: 84px; }
+.cw-cust-table .c-contact { width: 124px; }
 .cw-table tr.cw-row-prov td { background: var(--sunken); font-weight: 600; padding-top: 6px; padding-bottom: 6px; }
 .cw-table tr.cw-row-prov .lucide { color: var(--muted); vertical-align: -2px; }
 /* Ô chọn người có tìm kiếm (SearchSelect): bảng nổi cố định theo vị trí ô chọn; top / bottom đặt theo phía mở (placePopover) —

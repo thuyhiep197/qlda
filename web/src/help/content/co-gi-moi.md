@@ -9,6 +9,7 @@ Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử d
 
 ## 19/12/2026 — Sắp xếp danh sách khách hàng, danh sách dự án
 - Hai danh sách có ô **Sắp xếp**: **Ngày tạo mới nhất** (mặc định), **Tên A-Z**, **Khu vực tỉnh/thành phố** (theo mã đơn vị hành chính). Cột bên trái đổi thứ tự theo.
+- Hai danh sách có thêm cột **Ngày tạo**.
 - Khách hàng vẫn gom theo tỉnh/thành phố: ở kiểu Ngày tạo mới nhất, tỉnh có khách hàng mới tạo gần nhất lên đầu. Xem [Không gian Khách hàng](/help/kh-tong-quan), [Danh sách dự án](/help/da-danh-sach).
 
 ## 10/11/2026 — Báo cáo khách hàng theo sản phẩm

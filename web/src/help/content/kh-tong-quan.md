@@ -40,6 +40,7 @@ Chọn ở ô **Sắp xếp** cạnh ô tìm kiếm của bảng; cây bên trá
 | Cột | Ý nghĩa |
 |---|---|
 | **Khách hàng / Dự án** | Tên khách hàng (in đậm) và các dự án bên dưới, kèm mã dự án |
+| **Ngày tạo** | Ngày tạo khách hàng, ngày tạo từng dự án của khách hàng |
 | **Sản phẩm** | Sản phẩm của từng dự án |
 | **Tình trạng** | Tình trạng khách hàng (chọn từ danh mục); tình trạng dự án tự tính theo hành trình (VD **I. Giải pháp**) |
 | **Hành trình** | Thanh tiến độ: % bước đã hoàn thành, số bước trễ |
