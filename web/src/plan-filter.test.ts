@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countDone, dropDoneRows, filterPlanTree, filterTreeStrict, filterTreeKeepingMatchingRoots, orCreated, planMatchedIds, selectableRows, selectedVisibleIssues, toggleAllVisible } from './plan-filter';
+import { countDone, dropDoneRows, filterPlanTree, filterTreeStrict, filterTreeKeepingMatchingRoots, orCreated, orphanGroupStatus, planMatchedIds, selectableRows, selectedVisibleIssues, toggleAllVisible } from './plan-filter';
 
 interface Row { id: number; assigneeId: number | null; children: Row[] }
 
@@ -129,6 +129,18 @@ test('an epic that matches the filter itself, or any epic when not filtering, st
 test('a done parent stays while it has unfinished work inside; a finished epic with nothing left goes', () => {
   const tree = [dw(1, 0, 'done', [dw(2, 1, 'done', [dw(3, 2, 'todo')])]), dw(4, 0, 'done', [dw(5, 1, 'done')])];
   assert.deepEqual(doneIds(dropDoneRows(tree, () => true)), [[1, [[2, [3]]]]]);
+});
+
+test('the "no phase" group: hidden once all its work is done, kept while any work is unfinished', () => {
+  const group = (cats: string[]) => dw(-1, 0, orphanGroupStatus(cats.map((status_category) => ({ status_category }))).status_category, cats.map((c, k) => dw(k + 1, 1, c)));
+  assert.deepEqual(doneIds(dropDoneRows([group(['done', 'done'])], () => true)), []);
+  assert.deepEqual(doneIds(dropDoneRows([group(['done', 'inprogress'])], () => true)), [[-1, [2]]]);
+});
+
+test('the "no phase" group is done only when all its work is, dated by the last one finished', () => {
+  const a = { status_category: 'done', resolved_at: '2026-10-16T03:00:00Z' }, b = { status_category: 'done', resolved_at: '2026-10-14T03:00:00Z' };
+  assert.deepEqual(orphanGroupStatus([a, b]), { status_category: 'done', resolved_at: a.resolved_at });
+  assert.deepEqual(orphanGroupStatus([a, { status_category: 'todo', resolved_at: null }]), { status_category: 'todo', resolved_at: null });
 });
 
 test('the hidden count only counts finished work, not group rows that were removed', () => {

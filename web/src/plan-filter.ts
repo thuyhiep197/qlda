@@ -31,18 +31,26 @@ export function toggleAllVisible<T extends { level: number; issue: { id: number 
   return all ? new Set<number>() : new Set(rows.map((r) => r.issue.id));
 }
 
+/** Trạng thái dòng nhóm "Chưa thuộc giai đoạn nào": mọi việc bên trong đã xong thì nhóm là đã xong (ngày xong = việc xong cuối cùng) */
+export function orphanGroupStatus(orphans: { status_category: string; resolved_at?: string | null }[]): { status_category: 'todo' | 'done'; resolved_at: string | null } {
+  if (!orphans.length || orphans.some((i) => i.status_category !== 'done')) return { status_category: 'todo', resolved_at: null };
+  const dates = orphans.map((i) => i.resolved_at).filter((d): d is string => !!d);
+  return { status_category: 'done', resolved_at: dates.sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1) ?? null };
+}
+
 interface DoneRow<T> { level: number; issue: { id: number; status_category: string }; children: T[] }
 
 /**
  * Ẩn việc đã Hoàn thành (việc cha còn việc con chưa xong thì giữ).
  * Epic không còn việc nào bên trong: keepEmptyRoot quyết định có giữ không — đang lọc mà Epic chỉ là dòng nhóm thì bỏ,
  * không để lại một dòng Epic trống với "0 việc khớp".
+ * Dòng "Chưa thuộc giai đoạn nào" mà mọi việc đã xong cũng ẩn như Epic đã xong, không để lại dòng trống không bấm được.
  */
 export function dropDoneRows<T extends DoneRow<T>>(rows: T[], keepEmptyRoot: (row: T) => boolean): T[] {
   return rows.flatMap((r) => {
     const kids = dropDoneRows(r.children, keepEmptyRoot);
     if (kids.length) return [{ ...r, children: kids }];
-    if (r.issue.status_category === 'done' && r.issue.id > 0) return [];
+    if (r.issue.status_category === 'done') return [];
     return r.level === 0 && !keepEmptyRoot(r) ? [] : [{ ...r, children: kids }];
   });
 }

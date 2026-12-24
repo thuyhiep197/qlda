@@ -37,7 +37,7 @@ Theo dõi toàn bộ kế hoạch dự án dạng cây ba cấp: **Epic (giai đ
 
 - Mặc định ô **Người thực hiện** không lọc: bảng hiện việc của mọi người, kể cả việc **chưa giao**. Chọn một người (hoặc **— Chưa giao —**) để chỉ xem việc của người đó.
 - Mặc định **ẩn việc đã Hoàn thành**; tiến độ và đánh giá vẫn tính đủ cả việc đã xong. Tick **Hiện việc đã hoàn thành** để xem (lựa chọn được nhớ trên máy). Khi lọc trạng thái hoặc đánh giá Hoàn thành thì việc đã xong tự hiện.
-- Việc chưa thuộc Epic nào được gom vào dòng **Chưa thuộc giai đoạn nào**.
+- Việc chưa thuộc Epic nào được gom vào dòng **Chưa thuộc giai đoạn nào**; các việc trong đó đều đã hoàn thành và đang ẩn thì dòng này cũng ẩn.
 
 ## Thao tác
 

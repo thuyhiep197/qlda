@@ -11,7 +11,7 @@ import { PlanKanban } from '../components/PlanKanban';
 import CreateIssueModal, { CreateEpicButton } from '../components/CreateIssueModal';
 import { InlineAssignee } from '../components/InlineAssignee';
 import { planAssignees } from '../issue-filter-defaults';
-import { countDone, dropDoneRows, filterPlanTree, filterTreeKeepingMatchingRoots, orCreated, planMatchedIds, selectableRows, selectedVisibleIssues, toggleAllVisible } from '../plan-filter';
+import { countDone, dropDoneRows, filterPlanTree, filterTreeKeepingMatchingRoots, orCreated, orphanGroupStatus, planMatchedIds, selectableRows, selectedVisibleIssues, toggleAllVisible } from '../plan-filter';
 import { BulkBar } from '../components/BulkBar';
 import { canBulk } from '../bulk-actions';
 import { SearchSelect } from '../components/SearchSelect';
@@ -107,7 +107,7 @@ function buildTree(issues: Issue[], today: string, isDev: (name: string | null) 
   const epics = issues.filter((i) => i.type === 'epic').sort(order).map((e) => make(e, 0, null));
   const orphans = issues.filter((i) => i.type !== 'epic' && i.type !== 'subtask' && !i.parent_id).sort(order);
   if (orphans.length) {
-    const fake = { id: -1, key: '', type: 'epic', summary: 'Chưa thuộc giai đoạn nào', status_category: 'todo', status_name: '', story_points: null,
+    const fake = { id: -1, key: '', type: 'epic', summary: 'Chưa thuộc giai đoạn nào', ...orphanGroupStatus(orphans), status_name: '', story_points: null,
       assignee_name: null, start_date: null, due_date: null, component_lead_name: null } as unknown as Issue;
     byParent.set(-1, orphans);
     epics.push(make(fake, 0, null));
@@ -428,7 +428,7 @@ export default function Plan() {
             </tr>
           </thead>
           <tbody>
-            {!lines.length && <tr><td colSpan={8} className="muted">Không có công việc nào khớp bộ lọc.</td></tr>}
+            {!lines.length && <tr><td colSpan={8} className="muted">{!filtering && hiddenDone > 0 ? 'Các công việc đều đã hoàn thành và đang được ẩn.' : 'Không có công việc nào khớp bộ lọc.'}</td></tr>}
             {[...lines.map((r, idx) => [idx === draftAt ? draftRow : null, rowOf(r)]), lines.length === draftAt ? draftRow : null]}
           </tbody>
         </table>
