@@ -29,8 +29,6 @@ export type SubsystemKey = 'dashboard' | 'customer' | 'task' | 'project' | 'docs
 /** Thấy phân hệ (menu, đường dẫn): có ít nhất một ô Xem / Xem tất cả của module nào trong phân hệ (máy chủ tính, trả về ở /auth/me) */
 export const hasSubsystem = (me: Me | null | undefined, key: SubsystemKey) =>
   !!me && (!!me.is_admin || (me.subsystems ? me.subsystems.includes(key) : key === 'project' && !!me.project_module));
-/** Mục Công việc trên menu: Màn hình Công việc – Xem và Công việc – Xem (phân hệ Khách hàng) */
-export const canSeeTasks = (me: Me | null | undefined) => hasSubsystem(me, 'task') && hasPerm(me, 'ctask.view');
 /** Thấy phân hệ Dự án: có ít nhất một ô Xem của phân hệ Dự án */
 export const hasProjectModule = (me: Me | null | undefined) => hasSubsystem(me, 'project');
 

@@ -16,7 +16,7 @@ function scope(user: Express.Request['user']) {
   const perms = userPermissions(user);
   const ids = accessibleProjectIds(user);
   const issues = !perms.has(ISSUE_NOTICE_PERM) ? '0=1' : ids === 'all' ? '1=1' : ids.length ? `i.project_id IN (${ids.join(',')})` : '0=1';
-  const customers = hasCustomerSubsystem(perms)
+  const customers = hasCustomerSubsystem(perms) || perms.has('task_screen.view') // người chỉ có phân hệ Công việc: thông báo được giao việc
     ? `n.customer_id IS NOT NULL AND ${customerNoticeSql(perms)} AND ${customerNoticeScopeSql(user, perms)}` : '0=1';
   return `((n.issue_id IS NOT NULL AND ${issues} AND p.is_archived = 0) OR (n.issue_id IS NULL AND ${customers}))`;
 }

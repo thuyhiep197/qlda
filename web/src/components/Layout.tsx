@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api, logout, queryClient } from '../api';
 import { applyTheme } from '../theme';
-import { canSeeTasks, hasPerm, hasSubsystem, useIssueModal, useMe } from '../hooks';
+import { hasPerm, hasSubsystem, useIssueModal, useMe } from '../hooks';
 import { Avatar } from './ui';
 import GlobalSearch from './GlobalSearch';
 import { CustomerModal } from '../pages/Customers';
@@ -84,7 +84,7 @@ export default function Layout() {
         <nav className="nav nav-main">
           {hasSubsystem(me, 'dashboard') && <NavLink to="/home" data-tour="nav-dashboard" data-tip={collapsed ? 'Dashboard' : undefined}><LayoutDashboard size={18} /> <span className="nav-label">Dashboard</span></NavLink>}
           {hasSubsystem(me, 'customer') && <NavLink to="/customers" data-tour="nav-customer" data-tip={collapsed ? 'Khách hàng' : undefined}><Building2 size={18} /> <span className="nav-label">Khách hàng</span></NavLink>}
-          {canSeeTasks(me) && <NavLink to="/tasks" data-tour="nav-task" data-tip={collapsed ? 'Công việc' : undefined}><ListTodo size={18} /> <span className="nav-label">Công việc</span></NavLink>}
+          {hasSubsystem(me, 'task') && <NavLink to="/tasks" data-tour="nav-task" data-tip={collapsed ? 'Công việc' : undefined}><ListTodo size={18} /> <span className="nav-label">Công việc</span></NavLink>}
           {hasSubsystem(me, 'project') && <NavLink to="/projects" data-tour="nav-project" data-tip={collapsed ? 'Dự án' : undefined} className={() => (subsystem === 'project' ? 'active' : '')}><FolderKanban size={18} /> <span className="nav-label">Dự án</span></NavLink>}
           {hasSubsystem(me, 'docs') && <NavLink to="/docs" data-tour="nav-docs" data-tip={collapsed ? 'Tài liệu' : undefined}><LibraryBig size={18} /> <span className="nav-label">Tài liệu</span></NavLink>}
           {hasSubsystem(me, 'admin') && <NavLink to="/admin" data-tour="nav-admin" data-tip={collapsed ? 'Quản trị' : undefined}><Wrench size={18} /> <span className="nav-label">Quản trị</span></NavLink>}

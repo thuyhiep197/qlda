@@ -46,6 +46,6 @@ Bấm biểu tượng **thùng rác** cuối dòng → xác nhận. Việc **do 
 
 ## Lưu ý
 
-- Xem việc của mọi khách hàng trong một bảng: mục **Công việc** trên thanh bên, xem [Màn hình Công việc](/help/kh-man-cong-viec).
+- Xem việc của mọi khách hàng trong một bảng: mục **Công việc** trên thanh bên, xem [Phân hệ Công việc](/help/kh-man-cong-viec).
 - Việc **chung** của khách hàng (không thuộc dự án) chỉ thấy và làm được ở màn khách hàng, cần thêm quyền **Thông tin khách hàng – Xem**.
 - Thêm, sửa, xóa chỉ làm được trên khách hàng / dự án bạn liên quan (hoặc mọi khách hàng nếu có quyền Xem tất cả).

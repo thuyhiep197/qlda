@@ -16,9 +16,9 @@ test('every module belongs to a subsystem and permission codes are unique', () =
   // Phân hệ Khách hàng chia module: khách hàng, dự án, hành trình, công việc, tài liệu, trao đổi
   const crm = FEATURE_GROUPS.filter((g) => g.subsystem === 'customer').flatMap((g) => g.features.map((f) => f.key));
   assert.deepEqual(crm, ['customer', 'sales_project', 'journey', 'ctask', 'cfile', 'ctalk']);
-  // Xem = của mình, Xem tất cả = của mọi người — ở Thông tin khách hàng, Dự án, Tài liệu nội bộ
+  // Xem = của mình, Xem tất cả = của mọi người — ở Thông tin khách hàng, Công việc, Dự án, Tài liệu nội bộ
   const viewAll = FEATURE_GROUPS.flatMap((g) => g.features).filter((f) => f.actions.includes('view_all')).map((f) => f.key);
-  assert.deepEqual(viewAll, ['customer', 'project', 'document']);
+  assert.deepEqual(viewAll, ['customer', 'task_screen', 'project', 'document']);
   // Phân hệ Dashboard đứng đầu
   assert.deepEqual(SUBSYSTEMS.map((s) => s.key), ['dashboard', 'customer', 'task', 'project', 'docs', 'admin']);
 });
@@ -47,7 +47,7 @@ test('a subsystem shows only with a view cell (Xem / Xem tất cả) of one of i
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.dashboard, ['dashboard.view']);
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.docs, ['document.view', 'document.view_all']);
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.customer, ['customer.view', 'customer.view_all', 'sales_project.view', 'journey.view', 'ctask.view', 'cfile.view', 'ctalk.view']);
-  assert.deepEqual(SUBSYSTEM_VIEW_CELLS.task, ['task_screen.view']);
+  assert.deepEqual(SUBSYSTEM_VIEW_CELLS.task, ['task_screen.view', 'task_screen.view_all']);
   // Quản trị: khớp adminTabs ở giao diện (Người dùng, Phân quyền, các danh mục)
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.admin, ['user.view', 'role.view', 'department.view', 'geo.view', 'cstatus.view', 'product.view', 'staff.view']);
   for (const cells of Object.values(SUBSYSTEM_VIEW_CELLS)) for (const p of cells) assert.match(p, /.view(_all)?$/);

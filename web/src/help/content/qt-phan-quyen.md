@@ -38,6 +38,7 @@ Ma trận xếp theo 3 cấp: **Phân hệ → Module → Chức năng**; mỗi 
 ### Xem và Xem tất cả
 
 - **Thông tin khách hàng**: **Xem** = chỉ khách hàng, dự án mình phụ trách, thực hiện hoặc phối hợp. **Xem tất cả** = mọi khách hàng, dự án của khách hàng; các quyền Thêm, Sửa, Xóa đang có áp dụng trên tất cả.
+- **Công việc** (phân hệ Công việc): **Xem** = chỉ việc được giao cho mình và việc mình giao. **Xem tất cả** = việc của mọi nhân viên; các quyền Thêm, Sửa, Xóa đang có áp dụng trên tất cả. Không phụ thuộc ô Công việc của phân hệ Khách hàng.
 - **Dự án** (phân hệ Dự án): không có **Xem tất cả** thì chỉ vào được dự án mình là thành viên và dự án sản xuất liên kết với khách hàng / dự án của khách hàng mình phụ trách; **Xem tất cả** = vào mọi dự án, các quyền đang có áp dụng trên tất cả. Riêng ô **Dự án – Xem** là quyền xem tab **Thông tin** của dự án.
 - **Tài liệu nội bộ**: **Xem** = thấy mọi thư mục nhưng chỉ thấy tệp mình tải lên; **Xem tất cả** = thấy tệp của mọi người.
 

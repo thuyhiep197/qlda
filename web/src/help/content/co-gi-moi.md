@@ -11,9 +11,9 @@ Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử d
 - Người có đủ mọi ô của **Người dùng** và **Nhóm người dùng & phân quyền** lưu được quyền cho cả nhóm mình đang thuộc. Xem [Phân quyền](/help/qt-phan-quyen).
 
 ## 25/12/2026 — Màn hình Công việc
-- Thanh bên có thêm mục **Công việc**: công việc ở mọi khách hàng, dự án của khách hàng trong một bảng, mở ra là việc giao cho bạn. Chuyển sang **Việc tôi giao** hoặc **Tất cả công việc** ở đầu bảng; giao, sửa, xóa việc ngay tại đây.
+- Thanh bên có thêm mục **Công việc**: công việc ở mọi khách hàng, dự án của khách hàng trong một bảng, mở ra là việc giao cho bạn. Chuyển sang **Việc tôi giao** ở đầu bảng; giao, sửa, xóa việc ngay tại đây.
 - Công việc có thêm **Ngày bắt đầu**. Việc đã giao từ trước để trống ngày này.
-- Cần quyền mới **Màn hình Công việc – Xem** (phân hệ Công việc) cùng quyền **Công việc – Xem**; quản trị cấp ở màn Phân quyền. Xem [Màn hình Công việc](/help/kh-man-cong-viec).
+- Quyền riêng ở **Phân hệ Công việc**, quản trị cấp ở màn Phân quyền: **Xem** = việc được giao cho mình và việc mình giao; **Xem tất cả** = việc của mọi nhân viên; **Thêm, Sửa, Xóa** áp dụng trên những việc đang thấy. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
 
 ## 25/12/2026 — Sắp xếp khách hàng theo Cập nhật gần nhất
 - Ô **Sắp xếp** của danh sách khách hàng có thêm **Cập nhật gần nhất**: khách hàng có trao đổi mới ghi gần nhất lên đầu. Cần quyền **Trao đổi – Xem**. Xem [Không gian Khách hàng](/help/kh-tong-quan).

@@ -10,7 +10,6 @@ import { fmtDate, today } from '../util';
 import { Empty, Modal, Spinner, toast, toastError } from '../components/ui';
 import { SearchSelect } from '../components/SearchSelect';
 import { HelpButton } from '../help/HelpMenu';
-import { useCustomers } from './Customers';
 import { refreshCustomer, STEP_STATUS } from './customers/JourneyPane';
 
 type Scope = 'mine' | 'assigned' | 'all';
@@ -22,26 +21,26 @@ const SCOPES: [Scope, string, string][] = [
 const STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['status'], { label: string; tone: string }][];
 
 /**
- * Màn hình Công việc: việc của phân hệ Khách hàng (việc chung và việc của từng dự án) gom về một bảng; mặc định là việc giao cho tôi.
- * Mở màn cần Màn hình Công việc – Xem và Công việc – Xem; giao việc, sửa, xóa theo ô Công việc – Thêm / Sửa / Xóa (máy chủ chỉ trả việc trong phạm vi).
+ * Phân hệ Công việc: việc của phân hệ Khách hàng (việc chung và việc của từng dự án) gom về một bảng; mặc định là việc giao cho tôi.
+ * Quyền riêng (ô task_screen), như Khách hàng, Dự án: Xem = việc được giao và việc mình giao; Xem tất cả = thêm danh sách Tất cả công việc (mọi nhân viên);
+ * Thêm, Sửa, Xóa áp dụng trên phạm vi đang thấy.
  */
 export default function Tasks() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  const [scope, title, empty] = SCOPES.find(([k]) => k === params.get('g')) ?? SCOPES[0];
-  const { data: tasks, isLoading, error } = useQuery<CustomerTask[]>({ queryKey: ['tasks', scope], queryFn: () => api.get(`/customers/tasks?scope=${scope}`) });
+  const scopes = SCOPES.filter(([k]) => k !== 'all' || hasPerm(me, 'task_screen.view_all'));
+  const [scope, title, empty] = scopes.find(([k]) => k === params.get('g')) ?? scopes[0];
+  const { data: tasks, isLoading, error } = useQuery<CustomerTask[]>({ queryKey: ['tasks', scope], queryFn: () => api.get(`/tasks?scope=${scope}`) });
   const [form, setForm] = useState<CustomerTask | 'new' | null>(null);
-  const canAdd = hasPerm(me, 'ctask.create'), canEdit = hasPerm(me, 'ctask.edit'), canDeleteAll = hasPerm(me, 'ctask.delete');
-  // Tên khách hàng mở được màn khách hàng khi có Thông tin khách hàng – Xem
-  const canInfo = hasPerm(me, 'customer.view');
+  const canAdd = hasPerm(me, 'task_screen.create'), canEdit = hasPerm(me, 'task_screen.edit'), canDeleteAll = hasPerm(me, 'task_screen.delete');
   const now = today();
 
   const setStatus = async (t: CustomerTask, status: string) => {
-    try { await api.patch(`/customers/${t.customer_id}/tasks/${t.id}`, { status }); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
+    try { await api.patch(`/tasks/${t.id}`, { status }); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
   };
   const remove = async (t: CustomerTask) => {
     if (!confirm(`Xóa công việc "${t.title}"?`)) return;
-    try { await api.del(`/customers/${t.customer_id}/tasks/${t.id}`); toast('Đã xóa công việc'); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
+    try { await api.del(`/tasks/${t.id}`); toast('Đã xóa công việc'); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
   };
 
   return (
@@ -52,7 +51,7 @@ export default function Tasks() {
         {canAdd && <button className="btn btn-primary" onClick={() => setForm('new')}><Plus size={16} strokeWidth={2.5} /> Giao việc</button>}
       </div>
       <div className="seg mb" role="group" aria-label="Danh sách công việc">
-        {SCOPES.map(([k, label]) => <button key={k} type="button" className={k === scope ? 'on' : ''} aria-pressed={k === scope}
+        {scopes.map(([k, label]) => <button key={k} type="button" className={k === scope ? 'on' : ''} aria-pressed={k === scope}
           onClick={() => setParams(k === 'mine' ? {} : { g: k }, { replace: true })}>{label}</button>)}
       </div>
       {isLoading ? <Spinner /> : !tasks ? <Empty title={error instanceof Error ? error.message : 'Không tải được danh sách công việc'} /> : !tasks.length ? <Empty title={empty} /> : (
@@ -65,9 +64,10 @@ export default function Tasks() {
                 <tr key={t.id}>
                   <td className="nowrap">{fmtDate(t.created_at)}</td>
                   <td>{t.province_name ?? <span className="muted">—</span>}</td>
-                  <td className="task-cust">{canInfo ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
+                  <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
                   <td className="task-name">
-                    <Link to={t.sales_project_id ? `/customers/${t.customer_id}/p/${t.sales_project_id}` : `/customers/${t.customer_id}`}><b>{t.title}</b></Link>
+                    {t.sales_project_id ? t.open_project ? <Link to={`/customers/${t.customer_id}/p/${t.sales_project_id}`}><b>{t.title}</b></Link> : <b>{t.title}</b>
+                      : t.open_customer ? <Link to={`/customers/${t.customer_id}`}><b>{t.title}</b></Link> : <b>{t.title}</b>}
                     {t.sales_project_name && <div className="muted small">{t.sales_project_name}</div>}
                   </td>
                   <td>{canEdit
@@ -93,12 +93,11 @@ export default function Tasks() {
   );
 }
 
-/** Giao việc mới (chọn khách hàng, dự án) hoặc sửa một công việc; chỉ giao được cho người tham gia khách hàng / dự án đó */
+interface Target { id: number; name: string; projects: { id: number; name: string }[] }
+
+/** Giao việc mới (chọn khách hàng, dự án mình liên quan; có Xem tất cả thì mọi khách hàng) hoặc sửa một công việc; chỉ giao được cho người tham gia khách hàng / dự án đó */
 function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void }) {
-  const { data: me } = useMe();
-  // Việc chung của khách hàng cần Thông tin khách hàng – Xem; không có thì phải chọn dự án
-  const canGeneral = hasPerm(me, 'customer.view');
-  const { data: customers } = useCustomers();
+  const { data: customers } = useQuery<Target[]>({ queryKey: ['tasks', 'targets'], queryFn: () => api.get('/tasks/targets'), enabled: !task });
   const { data: users } = useUsersBasic();
   const [d, setD] = useState({
     customer_id: String(task?.customer_id ?? ''), sales_project_id: String(task?.sales_project_id ?? ''), title: task?.title ?? '', status: task?.status ?? 'todo',
@@ -106,11 +105,11 @@ function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void
   });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
-  const projects = customers?.find((c) => String(c.id) === d.customer_id)?.sales_projects ?? [];
-  const ready = !!d.customer_id && (!!d.sales_project_id || canGeneral);
+  const projects = customers?.find((c) => String(c.id) === d.customer_id)?.projects ?? [];
+  const ready = !!d.customer_id;
   const { data: members } = useQuery<number[]>({
-    queryKey: ['tasks', 'members', d.customer_id, d.sales_project_id], enabled: ready,
-    queryFn: async () => (await api.get<{ member_ids: number[] }>(`/customers/${d.customer_id}${d.sales_project_id ? `/projects/${d.sales_project_id}` : ''}`)).member_ids,
+    queryKey: ['tasks', 'members', task?.id, d.customer_id, d.sales_project_id], enabled: ready,
+    queryFn: () => api.get(`/tasks/members${task ? `?task=${task.id}` : `?customer=${d.customer_id}&project=${d.sales_project_id}`}`),
   });
   const people = !ready ? [] : (users ?? []).filter((u) => members?.includes(u.id) || u.id === task?.assignee_id);
 
@@ -120,8 +119,8 @@ function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void
     setBusy(true);
     try {
       const body = { title: d.title, status: d.status, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null };
-      if (task) await api.patch(`/customers/${task.customer_id}/tasks/${task.id}`, body);
-      else await api.post(`/customers/${d.customer_id}/tasks`, { ...body, sales_project_id: d.sales_project_id || null });
+      if (task) await api.patch(`/tasks/${task.id}`, body);
+      else await api.post('/tasks', { ...body, customer_id: Number(d.customer_id), sales_project_id: d.sales_project_id || null });
       toast(task ? 'Đã lưu công việc' : 'Đã giao việc');
       await refreshCustomer(Number(d.customer_id));
       onClose();
@@ -143,9 +142,9 @@ function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void
                 <option value="">Chọn khách hàng…</option>
                 {customers?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </SearchSelect></label>
-            <label className="field"><span>Dự án của khách hàng{canGeneral ? '' : ' *'}</span>
-              <select required={!canGeneral} disabled={!d.customer_id} value={d.sales_project_id} onChange={(e) => setD({ ...d, sales_project_id: e.target.value, assignee_id: '' })}>
-                <option value="">{canGeneral ? 'Việc chung của khách hàng' : 'Chọn dự án…'}</option>
+            <label className="field"><span>Dự án của khách hàng</span>
+              <select disabled={!d.customer_id} value={d.sales_project_id} onChange={(e) => setD({ ...d, sales_project_id: e.target.value, assignee_id: '' })}>
+                <option value="">Việc chung của khách hàng</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select></label>
           </div>

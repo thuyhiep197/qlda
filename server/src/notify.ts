@@ -14,6 +14,8 @@ export type NotificationType = 'mention' | 'assigned' | 'comment' | 'status' | '
 // ---------------------------------------------------------------------------
 // Thông báo chỉ đến / chỉ hiện với người có quyền Xem của chức năng sinh ra thông báo
 // ---------------------------------------------------------------------------
+/** Link thông báo mở phân hệ Công việc — cho người được giao việc mà không xem được Công việc ở phân hệ Khách hàng */
+export const TASK_SCREEN_LINK = 'work';
 /**
  * Thông báo của khách hàng theo link (phần cần mở; "x:%" = bắt đầu bằng "x:") → các ô quyền Xem cần có.
  * Mục của dự án (step:<id bước>, call:/tasks:/info:<id dự án>) theo ô quyền của module, không cần Thông tin khách hàng – Xem;
@@ -24,6 +26,7 @@ const CUSTOMER_NOTICE_PERMS: [string, Permission[]][] = [
   ['call:%', ['ctalk.view']], // lịch gọi khách hàng = Trao đổi
   ['tasks:%', ['ctask.view']], // công việc của dự án
   ['tasks', ['ctask.view', 'customer.view']], // công việc chung của khách hàng
+  [TASK_SCREEN_LINK, ['task_screen.view']], // công việc, mở ở phân hệ Công việc
   ['info:%', ['ctalk.view']], // trao đổi của dự án
   ['info', ['ctalk.view', 'customer.view']], // trao đổi chung của khách hàng
 ];
@@ -59,6 +62,7 @@ export function noticeProjectId(link: string | null): number | null {
 
 /** Người dùng được xem phần thông báo trỏ tới: mục của dự án → dự án trong phạm vi; mục chung → được xem thông tin khách hàng */
 function inNoticeScope(u: { id: number; is_admin: number }, customerId: number, link: string | null) {
+  if (link === TASK_SCREEN_LINK) return true; // danh sách ở phân hệ Công việc tự lọc việc của mình
   const spId = noticeProjectId(link);
   return spId ? canSeeSalesProject(u, spId) : canSeeCustomer(u, customerId);
 }
@@ -78,7 +82,7 @@ export function customerNoticeScopeSql(user: { id: number; is_admin: number }, p
   const c = inline(visibleCustomersSql(user));
   const general = perms.has('customer.view') ? `EXISTS (SELECT 1 FROM customers c WHERE c.id = n.customer_id AND ${c})` : '0=1';
   // Bước đã bị bỏ (không còn dự án) → xét như mục chung, khớp lúc gửi
-  return `(CASE WHEN ${NOTICE_PROJECT_SQL} IS NOT NULL THEN EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = ${NOTICE_PROJECT_SQL} AND ${sp}) ELSE ${general} END)`;
+  return `(CASE WHEN n.link = '${TASK_SCREEN_LINK}' THEN 1 WHEN ${NOTICE_PROJECT_SQL} IS NOT NULL THEN EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = ${NOTICE_PROJECT_SQL} AND ${sp}) ELSE ${general} END)`;
 }
 
 const activeUser = (id: number) => get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE id = ? AND is_active = 1', id);
@@ -174,6 +178,15 @@ export function notifyCustomer(userIds: Iterable<number | null | undefined>, act
     run('INSERT INTO notifications(user_id, actor_id, customer_id, link, type, text, created_at) VALUES (?,?,?,?,?,?,?)',
       id, actorId, customerId, link, type, snippet(text), ts);
   }
+}
+
+/** Báo được giao việc: mở khách hàng / dự án chứa việc (tasks:<id dự án>, tasks); không xem được phần đó thì mở phân hệ Công việc */
+export function notifyTask(assigneeId: number, actorId: number, customerId: number, salesProjectId: number | null, text: string) {
+  const u = activeUser(assigneeId);
+  if (!u) return;
+  const link = salesProjectId ? `tasks:${salesProjectId}` : 'tasks';
+  const opens = inNoticeScope(u, customerId, link) && canSeeCustomerNotice(userPermissions(u), link, 'assigned');
+  notifyCustomer([assigneeId], actorId, customerId, 'assigned', opens ? link : TASK_SCREEN_LINK, text);
 }
 
 /** Nội dung mới có @nhắc: người được nhắc (chưa có trong nội dung cũ) nhận thông báo và tự theo dõi. */

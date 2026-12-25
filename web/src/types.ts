@@ -566,7 +566,10 @@ export interface CustomerTask {
   /** Ngày bắt đầu (nhập tay), hạn = ngày kết thúc */
   start_date: string | null; due_date: string | null; status: StepStatus; created_by: number | null; created_by_name: string | null; created_at: string; done_at: string | null;
   customer_name?: string;
-  /** Tỉnh/thành phố của khách hàng (màn hình Công việc) */
+  /** Phân hệ Công việc: người xem mở được màn khách hàng / màn dự án chứa việc không */
+  open_customer?: boolean;
+  open_project?: boolean;
+  /** Tỉnh/thành phố của khách hàng (phân hệ Công việc) */
   province_name?: string | null;
   sales_project_id: number | null;
   sales_project_name: string | null;

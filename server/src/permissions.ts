@@ -78,10 +78,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
           delete: 'Xóa trao đổi / lịch gọi của người khác (của mình luôn xóa được)' } },
     ],
   },
-  // ---- Phân hệ Công việc: gom việc của phân hệ Khách hàng về một màn; dữ liệu và thao tác theo ô Công việc (ctask) ----
+  // ---- Phân hệ Công việc: gom việc của phân hệ Khách hàng về một màn, quyền riêng ----
   {
     key: 'task', label: 'Module Công việc', subsystem: 'task', features: [
-      { key: 'task_screen', label: 'Màn hình Công việc', hint: 'Mục Công việc trên thanh menu; cần có thêm Công việc – Xem của phân hệ Khách hàng. Giao, sửa, xóa việc theo ô Thêm, Sửa, Xóa của Công việc', actions: ['view'] },
+      { key: 'task_screen', label: 'Công việc', hint: 'Công việc ở mọi khách hàng, dự án của khách hàng; quyền riêng của phân hệ này, không phụ thuộc phân hệ Khách hàng', actions: ['view', 'create', 'edit', 'delete', 'view_all'],
+        actionHints: { view: 'Vào phân hệ Công việc; chỉ thấy việc được giao cho mình và việc mình giao', create: 'Giao việc ở khách hàng, dự án mình liên quan',
+          delete: 'Xóa việc của người khác (việc mình tạo luôn xóa được)', view_all: 'Công việc của mọi nhân viên; các quyền Thêm, Sửa, Xóa đang có áp dụng trên tất cả' } },
     ],
   },
   // ---- Phân hệ Dự án ----

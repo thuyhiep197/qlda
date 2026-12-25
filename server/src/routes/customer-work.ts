@@ -4,7 +4,7 @@ import { all, get, localDate, now, run, tx } from '../db.ts';
 import { badRequest, forbidden, notFound, requireUserPerm, userPermissions } from '../permissions.ts';
 import { callAlert, callPingDue, cleanCall, cleanCallConfirm, cleanTask } from '../customer.ts';
 import { branchIds, cleanJourneyRows, journeyProgress, MAX_DEPTH, loadTemplate, PING_DAYS, pingDue, STEP_STATUSES, STEP_STATUS_LABELS, type StepStatus, type TemplateRow } from '../journey.ts';
-import { notifyCustomer } from '../notify.ts';
+import { notifyCustomer, notifyTask } from '../notify.ts';
 import { countByPerson } from '../people.ts';
 import { syncJourneys } from '../journey-sync.ts';
 import { customerMembers, loadCustomerRef, mentionableIds, loadSalesProjectOf, projectOf, requireCustomerInfo, requireCustomerSubsystem, requireManage, requireMembers,
@@ -42,17 +42,6 @@ const activeUser = (id: number | null) => {
   return id;
 };
 
-/** Điều kiện SQL: công việc (bí danh t2) trong phạm vi — của dự án trong phạm vi; việc chung → khách hàng được xem thông tin */
-function taskScopeSql(user: AuthUser) {
-  const info = userPermissions(user).has('customer.view');
-  const vis = visibleCustomersSql(user), spVis = visibleSalesProjectsSql(user);
-  return {
-    sql: `(EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = t2.sales_project_id AND ${spVis.sql})${info
-      ? ` OR (t2.sales_project_id IS NULL AND EXISTS (SELECT 1 FROM customers c WHERE c.id = t2.customer_id AND ${vis.sql}))` : ''})`,
-    params: [...spVis.params, ...(info ? vis.params : [])],
-  };
-}
-
 /**
  * Số liệu cho Dashboard chung (cần Dashboard – Xem và một ô Xem của phân hệ Khách hàng), mỗi phần theo ô quyền của nó:
  *  · khách hàng theo tình trạng, theo Sale, theo AM: Thông tin khách hàng – Xem (khách hàng trong phạm vi, chưa lưu trữ — khớp danh sách khách hàng);
@@ -71,7 +60,12 @@ r.get('/summary', (req, res) => {
   const byStatus = !info ? [] : all<{ status: string; n: number }>(`SELECT status, COUNT(*) n FROM customers c WHERE ${liveVis} GROUP BY status`, ...vis.params);
   const byOwner = (role: 'kd' | 'am') => !info ? { people: [], none: 0 } : countByPerson('customer_owners', 'customer_id', 'customers c', 'c', role, liveVis, vis.params);
   const canTask = perms.has('ctask.view'), canStep = perms.has('journey.view');
-  const taskScope = taskScopeSql(req.user);
+  // Việc trong phạm vi (bí danh t2): của dự án trong phạm vi; việc chung → khách hàng được xem thông tin
+  const taskScope = {
+    sql: `(EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = t2.sales_project_id AND ${spVis.sql})${info
+      ? ` OR (t2.sales_project_id IS NULL AND EXISTS (SELECT 1 FROM customers c WHERE c.id = t2.customer_id AND ${vis.sql}))` : ''})`,
+    params: [...spVis.params, ...(info ? vis.params : [])],
+  };
   const myTasks = !canTask ? [] : all(`${TASK_SELECT.replace('SELECT t.*', 'SELECT t.*, c.name AS customer_name')} JOIN customers c ON c.id = t.customer_id
     WHERE t.assignee_id = ? AND t.status <> 'done' AND EXISTS (SELECT 1 FROM customer_tasks t2 WHERE t2.id = t.id AND ${taskScope.sql})
     ORDER BY t.due_date IS NULL, t.due_date, t.id LIMIT 30`, req.user.id, ...taskScope.params);
@@ -368,39 +362,38 @@ function check<T>(fn: () => T): T {
   try { return fn(); } catch (e) { throw badRequest(e instanceof Error ? e.message : String(e)); }
 }
 
-/**
- * Màn hình Công việc: việc của mọi khách hàng, dự án trong phạm vi (không gồm khách hàng, dự án đã lưu trữ).
- * scope: mine (mặc định) = việc giao cho tôi; assigned = việc tôi tạo và giao cho người khác; all = tất cả trong phạm vi.
- */
-r.get('/tasks', (req, res) => {
-  requireUserPerm(req.user, 'task_screen.view');
-  requireUserPerm(req.user, 'ctask.view');
-  const taskScope = taskScopeSql(req.user);
-  const me = req.user.id;
-  const [who, params] = req.query.scope === 'all' ? ['1=1', []] : req.query.scope === 'assigned' ? ['t.created_by = ? AND t.assignee_id <> ?', [me, me]] : ['t.assignee_id = ?', [me]];
-  res.json(all(`${TASK_SELECT.replace('SELECT t.*', 'SELECT t.*, c.name AS customer_name, gp.name AS province_name')} JOIN customers c ON c.id = t.customer_id
-      LEFT JOIN geo_provinces gp ON gp.code = c.province_code
-    WHERE ${who} AND c.is_archived = 0 AND COALESCE(tsp.is_archived, 0) = 0 AND EXISTS (SELECT 1 FROM customer_tasks t2 WHERE t2.id = t.id AND ${taskScope.sql})
-    ORDER BY t.status = 'done', t.due_date IS NULL, t.due_date, t.id`, ...params, ...taskScope.params));
-});
+/** Tạo công việc ở khách hàng / dự án (đã kiểm tra quyền, phạm vi) — dùng chung cho khối Công việc của khách hàng và phân hệ Công việc */
+export function createTask(user: AuthUser, c: { id: number; name: string }, spId: number | null, body: any) {
+  const v = check(() => cleanTask(body || {}));
+  activeUser(v.assignee_id);
+  requireMembers(c.id, spId, [v.assignee_id]);
+  const { id } = run(`INSERT INTO customer_tasks(customer_id, title, description, assignee_id, start_date, due_date, status, created_by, done_at, sales_project_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`, c.id, v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, user.id, v.status === 'done' ? now() : null, spId);
+  if (v.assignee_id) notifyTask(v.assignee_id, user.id, c.id, spId, `${c.name}: ${v.title}`);
+  return get(`${TASK_SELECT} WHERE t.id = ?`, id);
+}
+/** Sửa công việc t (đã kiểm tra quyền, phạm vi) */
+export function updateTask(user: AuthUser, t: any, body: any) {
+  const v = check(() => cleanTask({ ...t, ...body }));
+  activeUser(v.assignee_id);
+  requireMembers(t.customer_id, t.sales_project_id, [v.assignee_id], [t.assignee_id]);
+  const doneAt = v.status === 'done' ? t.done_at ?? now() : null;
+  run('UPDATE customer_tasks SET title = ?, description = ?, assignee_id = ?, start_date = ?, due_date = ?, status = ?, updated_at = ?, done_at = ? WHERE id = ?',
+    v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, now(), doneAt, t.id);
+  if (v.assignee_id && v.assignee_id !== t.assignee_id) {
+    const c = get<{ name: string }>('SELECT name FROM customers WHERE id = ?', t.customer_id)!;
+    notifyTask(v.assignee_id, user.id, t.customer_id, t.sales_project_id, `${c.name}: ${v.title}`);
+  }
+}
 
 r.post('/:id/tasks', (req, res) => {
   const c = loadCustomer(req, 'ctask.create');
-  const v = check(() => cleanTask(req.body || {}));
-  activeUser(v.assignee_id);
   // Việc của một dự án của khách hàng (trống = việc chung của khách hàng — cần Thông tin khách hàng – Xem)
   const spId = projectOf(req.user, c.id, req.body?.sales_project_id);
   if (!spId) requireCustomerInfo(req.user, c.id);
   requireManage(req.user, c.id, spId);
-  requireMembers(c.id, spId, [v.assignee_id]);
-  const { id } = run(`INSERT INTO customer_tasks(customer_id, title, description, assignee_id, start_date, due_date, status, created_by, done_at, sales_project_id)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`, c.id, v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, req.user.id, v.status === 'done' ? now() : null, spId);
-  if (v.assignee_id) notifyCustomer([v.assignee_id], req.user.id, c.id, 'assigned', taskLink(spId), `${c.name}: ${v.title}`);
-  res.status(201).json(get(`${TASK_SELECT} WHERE t.id = ?`, id));
+  res.status(201).json(createTask(req.user, c, spId, req.body));
 });
-
-/** Link thông báo công việc: việc của dự án → tasks:<id dự án>; việc chung của khách hàng → tasks */
-const taskLink = (spId: number | null) => (spId ? `tasks:${spId}` : 'tasks');
 
 /** Công việc :tid của khách hàng — dự án chứa việc trong phạm vi (việc chung: được xem thông tin khách hàng) */
 function loadTask(req: Request, customerId: number) {
@@ -413,14 +406,7 @@ function loadTask(req: Request, customerId: number) {
 
 r.patch('/:id/tasks/:tid', (req, res) => {
   const c = loadCustomer(req, 'ctask.edit');
-  const t = loadTask(req, c.id);
-  const v = check(() => cleanTask({ ...t, ...req.body }));
-  activeUser(v.assignee_id);
-  requireMembers(c.id, t.sales_project_id, [v.assignee_id], [t.assignee_id]);
-  const doneAt = v.status === 'done' ? t.done_at ?? now() : null;
-  run('UPDATE customer_tasks SET title = ?, description = ?, assignee_id = ?, start_date = ?, due_date = ?, status = ?, updated_at = ?, done_at = ? WHERE id = ?',
-    v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, now(), doneAt, t.id);
-  if (v.assignee_id && v.assignee_id !== t.assignee_id) notifyCustomer([v.assignee_id], req.user.id, c.id, 'assigned', taskLink(t.sales_project_id), `${c.name}: ${v.title}`);
+  updateTask(req.user, loadTask(req, c.id), req.body);
   res.json({ ok: true });
 });
 

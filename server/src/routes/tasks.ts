@@ -1,0 +1,104 @@
+import { Router, type Request } from 'express';
+import { all, get, run } from '../db.ts';
+import { badRequest, forbidden, hasSubsystem, notFound, requireUserPerm, userPermissions, type AuthUser } from '../permissions.ts';
+import { customerMembers, visibleCustomersSql, visibleSalesProjectsSql } from '../customer-access.ts';
+import { createTask, TASK_SELECT, updateTask } from './customer-work.ts';
+
+/**
+ * Phân hệ Công việc: việc ở phân hệ Khách hàng gom về một màn, quyền riêng (ô task_screen), không phụ thuộc ô quyền của phân hệ Khách hàng.
+ * Cùng logic với Thông tin khách hàng, Dự án:
+ *  · Xem = chỉ việc của mình (được giao, hoặc mình giao); Xem tất cả = việc của mọi nhân viên;
+ *  · Thêm, Sửa, Xóa áp dụng trên phạm vi đang thấy (Thêm: khách hàng, dự án mình liên quan; Xem tất cả → mọi khách hàng);
+ *  · Xóa: việc mình tạo xóa được khi có ô Thêm, việc của người khác cần ô Xóa (như Công việc của khách hàng).
+ * Khách hàng, dự án chỉ trả tên và tỉnh.
+ */
+const r = Router();
+
+r.use((req, _res, next) => {
+  if (!hasSubsystem(userPermissions(req.user), 'task')) throw forbidden();
+  next();
+});
+
+const seesAll = (user: AuthUser) => userPermissions(user).has('task_screen.view_all');
+
+/** Danh sách: scope = mine (mặc định, việc giao cho tôi) | assigned (việc tôi giao cho người khác) | all (cần Xem tất cả); không gồm khách hàng, dự án đã lưu trữ */
+r.get('/', (req, res) => {
+  const { scope } = req.query;
+  const me = req.user.id;
+  if (scope === 'all') requireUserPerm(req.user, 'task_screen.view_all');
+  const [who, params] = scope === 'all' ? ['1=1', []] : scope === 'assigned' ? ['t.created_by = ? AND t.assignee_id <> ?', [me, me]] : ['t.assignee_id = ?', [me]];
+  const rows = all<any>(`${TASK_SELECT.replace('SELECT t.*', 'SELECT t.*, c.name AS customer_name, gp.name AS province_name')} JOIN customers c ON c.id = t.customer_id
+      LEFT JOIN geo_provinces gp ON gp.code = c.province_code
+    WHERE ${who} AND c.is_archived = 0 AND COALESCE(tsp.is_archived, 0) = 0
+    ORDER BY t.status = 'done', t.due_date IS NULL, t.due_date, t.id`, ...params);
+  // Tên khách hàng, dự án chỉ bấm mở được khi người xem vào được màn đó ở phân hệ Khách hàng
+  const perms = userPermissions(req.user);
+  const vis = visibleCustomersSql(req.user), spVis = visibleSalesProjectsSql(req.user);
+  const customers = new Set(!perms.has('customer.view') ? [] : all<{ id: number }>(`SELECT c.id FROM customers c WHERE ${vis.sql}`, ...vis.params).map((x) => x.id));
+  const projects = new Set(!hasSubsystem(perms, 'customer') ? [] : all<{ id: number }>(`SELECT sp.id FROM sales_projects sp WHERE ${spVis.sql}`, ...spVis.params).map((x) => x.id));
+  res.json(rows.map((t) => ({ ...t, open_customer: customers.has(t.customer_id), open_project: projects.has(t.sales_project_id) })));
+});
+
+/** Khách hàng, dự án được chọn khi giao việc (chỉ tên): mình liên quan; Xem tất cả → mọi khách hàng */
+function targets(user: AuthUser) {
+  const every = { sql: '1=1', params: [] as number[] };
+  const vis = seesAll(user) ? every : visibleCustomersSql(user), spVis = seesAll(user) ? every : visibleSalesProjectsSql(user);
+  const projects = all<{ id: number; name: string; customer_id: number }>(`SELECT sp.id, sp.name, sp.customer_id FROM sales_projects sp WHERE sp.is_archived = 0 AND ${spVis.sql} ORDER BY sp.name`, ...spVis.params);
+  return all<{ id: number; name: string }>(`SELECT c.id, c.name FROM customers c WHERE c.is_archived = 0 AND ${vis.sql} ORDER BY c.name`, ...vis.params)
+    .map((c) => ({ ...c, projects: projects.filter((p) => p.customer_id === c.id).map(({ id, name }) => ({ id, name })) }));
+}
+r.get('/targets', (req, res) => {
+  requireUserPerm(req.user, 'task_screen.create');
+  res.json(targets(req.user));
+});
+
+/** Khách hàng và dự án (trống = việc chung) người dùng được giao việc vào */
+function targetOf(user: AuthUser, customerId: unknown, projectId: unknown) {
+  const c = targets(user).find((x) => x.id === Number(customerId));
+  if (!c) throw badRequest('Chọn khách hàng bạn đang tham gia');
+  if (!projectId) return { customer: c, projectId: null };
+  if (!c.projects.some((p) => p.id === Number(projectId))) throw badRequest('Chọn dự án bạn đang tham gia của khách hàng này');
+  return { customer: c, projectId: Number(projectId) };
+}
+
+/** Công việc :tid trong phạm vi: của mình (được giao hoặc mình giao), hoặc Xem tất cả */
+function loadTask(req: Request, id: unknown) {
+  const t = get('SELECT * FROM customer_tasks WHERE id = ?', Number(id));
+  if (!t) throw notFound('Không tìm thấy công việc');
+  if (!seesAll(req.user) && t.assignee_id !== req.user.id && t.created_by !== req.user.id) throw forbidden('Công việc này không phải của bạn');
+  return t;
+}
+
+/** Người được giao: ?task=<id> khi sửa; ?customer=&project= khi giao mới — chỉ người tham gia khách hàng / dự án */
+r.get('/members', (req, res) => {
+  if (req.query.task) {
+    requireUserPerm(req.user, 'task_screen.edit');
+    const t = loadTask(req, req.query.task);
+    return res.json([...customerMembers(t.customer_id, t.sales_project_id)]);
+  }
+  requireUserPerm(req.user, 'task_screen.create');
+  const { customer, projectId } = targetOf(req.user, req.query.customer, req.query.project);
+  res.json([...customerMembers(customer.id, projectId)]);
+});
+
+r.post('/', (req, res) => {
+  requireUserPerm(req.user, 'task_screen.create');
+  const { customer, projectId } = targetOf(req.user, req.body?.customer_id, req.body?.sales_project_id);
+  res.status(201).json(createTask(req.user, customer, projectId, req.body));
+});
+
+r.patch('/:tid', (req, res) => {
+  requireUserPerm(req.user, 'task_screen.edit');
+  updateTask(req.user, loadTask(req, req.params.tid), req.body);
+  res.json({ ok: true });
+});
+
+r.delete('/:tid', (req, res) => {
+  const t = loadTask(req, req.params.tid);
+  const perms = userPermissions(req.user);
+  if (!(perms.has('task_screen.create') && t.created_by === req.user.id) && !perms.has('task_screen.delete')) throw forbidden('Bạn chỉ xóa được công việc do mình tạo');
+  run('DELETE FROM customer_tasks WHERE id = ?', t.id);
+  res.json({ ok: true });
+});
+
+export default r;
