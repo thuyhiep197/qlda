@@ -1,5 +1,5 @@
 import type { CustomerTask } from './types';
-import { fold, overdueDays } from './customer-filter';
+import { overdueDays } from './customer-filter';
 import { addDays, dayOf } from './util';
 
 /** Bộ lọc của màn Công việc: tiêu chí ngày + khoảng thời gian, trạng thái (kèm Quá hạn) */
@@ -27,12 +27,6 @@ export function periodRange(f: Pick<TaskFilter, 'period' | 'from' | 'to'>, today
     return [`${today.slice(0, 7)}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)];
   }
   return f.period === 'custom' ? [f.from, f.to] : ['', ''];
-}
-
-/** Tìm ở cột trái màn chi tiết: tên việc, khách hàng, dự án; không phân biệt hoa thường, dấu */
-export function searchTasks<T extends { title: string; customer_name?: string | null; sales_project_name?: string | null }>(tasks: T[], q: string): T[] {
-  const key = fold(q.trim());
-  return key ? tasks.filter((t) => fold([t.title, t.customer_name, t.sales_project_name].filter(Boolean).join(' ')).includes(key)) : tasks;
 }
 
 /** Mô tả rút gọn ở danh sách: một dòng liền, tối đa 200 ký tự; cut = còn nội dung, phải mở chi tiết để xem hết */

@@ -1332,10 +1332,11 @@ h1 .help-inline, h2 .help-inline { display: inline-flex; vertical-align: -5px; m
 
 /* Phân hệ Công việc: bảng rộng hết màn hình */
 .page-tasks { max-width: none; }
-/* Chi tiết công việc: khung ba cột như chi tiết khách hàng */
+/* Chi tiết công việc: khung như chi tiết khách hàng, không có cột trái */
+@media (min-width: 1101px) { .cw.cw-taskview { grid-template-columns: minmax(0, 1fr) 400px; } }
+.cw-taskview .seg { width: fit-content; }
 .task-title { overflow-wrap: anywhere; }
-.task-body { padding: 16px 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cw-left .cw-sub .task-late-flag { color: var(--danger); }
+.task-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .table-tasks .task-desc { margin-top: 2px; overflow-wrap: anywhere; }
 .table-tasks td { vertical-align: top; font-size: 13px; }
 .table-tasks th, .table-tasks td { padding-left: 7px; padding-right: 7px; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterTasks, NO_TASK_FILTER, periodRange, searchTasks, shortDescription, type TaskFilter } from './task-filter';
+import { filterTasks, NO_TASK_FILTER, periodRange, shortDescription, type TaskFilter } from './task-filter';
 
 const today = '2026-12-25'; // Thứ Sáu
 const at = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).toISOString();
@@ -50,14 +50,4 @@ test('list shows the description on one line, at most 200 characters', () => {
   assert.deepEqual(shortDescription('- Ý một\n- Ý hai\n'), { text: '- Ý một - Ý hai', cut: false });
   assert.deepEqual(shortDescription('ệ'.repeat(200)), { text: 'ệ'.repeat(200), cut: false });
   assert.deepEqual(shortDescription('ệ'.repeat(201)), { text: `${'ệ'.repeat(200)}…`, cut: true });
-});
-
-test('search in the detail screen: title, customer, project, without accents or case', () => {
-  const list = [{ title: 'Gửi báo giá', customer_name: 'Sở A' }, { title: 'Họp', customer_name: 'Bệnh viện Đông', sales_project_name: 'Kho hồ sơ' }];
-  const find = (q: string) => searchTasks(list, q).map((t) => t.title);
-  assert.deepEqual(find(' '), ['Gửi báo giá', 'Họp']);
-  assert.deepEqual(find('bao GIA'), ['Gửi báo giá']);
-  assert.deepEqual(find('dong'), ['Họp']);
-  assert.deepEqual(find('hồ sơ'), ['Họp']);
-  assert.deepEqual(find('xyz'), []);
 });
