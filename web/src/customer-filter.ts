@@ -1,5 +1,5 @@
 import type { Customer, CustomerDetail, Product } from './types';
-import { byNewest, byProvinceCode, compareBy, type ListSort } from './list-sort';
+import { byProvinceCode, compareBy, type ListSort } from './list-sort';
 
 // Danh mục của module Khách hàng (khớp với server/src/customer.ts); [tên, màu lozenge]
 /** Nhãn tình trạng khách hàng: mọi tình trạng cùng một màu (danh mục Tình trạng khách hàng) */
@@ -113,20 +113,22 @@ export function callAlert(planned: string[], today: string) {
 
 /** Cây 3 cấp: Tỉnh/Thành phố → Khách hàng → Dự án. Luôn gom theo tỉnh, khách hàng chưa có tỉnh xếp cuối; thứ tự theo kiểu sắp xếp:
  *  newest — tỉnh có khách hàng mới tạo gần nhất lên đầu, trong tỉnh khách hàng mới nhất trước;
+ *  updated — như newest nhưng theo trao đổi gần nhất;
  *  az — tỉnh và khách hàng theo tên; region — tỉnh theo mã đơn vị hành chính, khách hàng theo tên */
 export const NO_PROVINCE = 'Chưa có tỉnh/thành phố';
-export function byProvince<T extends { customer: { id?: number; name: string; created_at?: string | null; province_code?: string | null; province_name?: string | null } }>(tree: T[], sort: ListSort) {
+export function byProvince<T extends { customer: { id?: number; name: string; created_at?: string | null; last_talk_at?: string | null; province_code?: string | null; province_name?: string | null } }>(tree: T[], sort: ListSort) {
   const groups = new Map<string, T[]>();
   for (const t of tree) {
     const k = t.customer.province_name || NO_PROVINCE;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k)!.push(t);
   }
-  const within = compareBy(sort === 'newest' ? 'newest' : 'az');
+  const latestFirst = sort === 'newest' || sort === 'updated';
+  const within = compareBy(latestFirst ? sort : 'az');
   const first = (g: { items: T[] }) => g.items[0].customer;
   return [...groups].map(([province, items]) => ({ province, items: [...items].sort((a, b) => within(a.customer, b.customer)) }))
     .sort((a, b) => Number(a.province === NO_PROVINCE) - Number(b.province === NO_PROVINCE)
-      || (sort === 'newest' ? byNewest(first(a), first(b)) : sort === 'region' ? byProvinceCode(first(a), first(b)) : 0)
+      || (latestFirst ? within(first(a), first(b)) : sort === 'region' ? byProvinceCode(first(a), first(b)) : 0)
       || provinceKey(a.province).localeCompare(provinceKey(b.province), 'vi'));
 }
 /** Sắp theo tên chính của tỉnh (bỏ "Tỉnh", "Thành phố"): Bắc Ninh, Hà Nội, Sơn La… */

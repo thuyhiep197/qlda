@@ -32,6 +32,7 @@ Bấm **Khách hàng** trên thanh bên trái để mở. Màn hình chia làm h
 Chọn ở ô **Sắp xếp** cạnh ô tìm kiếm của bảng; cây bên trái đổi thứ tự theo. Khách hàng luôn được gom theo tỉnh/thành phố, khách hàng chưa có tỉnh xếp cuối. Máy bạn sẽ nhớ lựa chọn này.
 
 - **Ngày tạo mới nhất** (mặc định): tỉnh có khách hàng mới tạo gần nhất lên đầu; trong tỉnh, khách hàng mới tạo xếp trước.
+- **Cập nhật gần nhất**: khách hàng có trao đổi mới ghi gần nhất lên đầu, tính theo giờ ghi ở phần **Trao đổi** của khách hàng, của dự án và của bước hành trình; tỉnh có khách hàng như vậy lên đầu. Khách hàng chưa có trao đổi xếp sau. Kiểu này chỉ hiện khi bạn có quyền **Trao đổi – Xem**.
 - **Tên A-Z**: tỉnh và khách hàng đều theo tên.
 - **Khu vực tỉnh/thành phố**: tỉnh theo thứ tự mã đơn vị hành chính (01 Hà Nội … 96 Cà Mau); trong tỉnh, khách hàng theo tên.
 

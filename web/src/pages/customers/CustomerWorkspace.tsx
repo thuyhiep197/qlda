@@ -9,7 +9,7 @@ import type { CustomerRef } from './manage';
 import { byProvince, callAlertText, CUSTOMER_STATUS_CLASS, customerTree, filterCustomers, NO_PERSON, salesStatusClass, worstCallAlert } from '../../customer-filter';
 import { colorOf, fmtDate } from '../../util';
 import { useCustomers } from '../Customers';
-import { useListSort } from '../../list-sort';
+import { useListSort, type ListSort } from '../../list-sort';
 import { SortSelect } from '../../components/SortSelect';
 import { Empty, Spinner } from '../../components/ui';
 import JourneyPane from './JourneyPane';
@@ -60,12 +60,19 @@ export default function CustomerWorkspace({ report = false }: { report?: boolean
 
 const salesTone = (s: string | null) => salesStatusClass(s).replace('lozenge lozenge-', '');
 
+/** Kiểu sắp xếp danh sách khách hàng; Cập nhật gần nhất cần Trao đổi – Xem (không có thì về ngày tạo mới nhất) */
+function useCustomerSort(): [ListSort, (v: ListSort) => void] {
+  const can = useCan();
+  const [sort, setSort] = useListSort('customers');
+  return [sort === 'updated' && !can('ctalk.view') ? 'newest' : sort, setSort];
+}
+
 /** Cột trái: 2 nhóm Khách hàng của tôi / Tất cả khách hàng; mỗi nhóm là cây 3 cấp Tỉnh/Thành phố → Khách hàng → Dự án của khách hàng */
 function CustomerTree({ customers, group, current, currentProject, archived, setArchived, report }: {
   customers: Customer[]; group: 'mine' | 'all'; current: number | null; currentProject: number | null; archived: boolean; setArchived: (v: boolean) => void; report: boolean;
 }) {
   const [closed, setClosed] = useState<Record<string, boolean>>({});
-  const [sort] = useListSort('customers');
+  const [sort] = useCustomerSort();
   const [q, setQ] = useState('');
   const can = useCan();
   // Dự án trong phạm vi (server đã lọc; không có Dự án của khách hàng – Xem thì chỉ tên); cảnh báo lịch gọi (Trao đổi – Xem);
@@ -184,7 +191,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
   const g = params.get('g') ? `?g=${params.get('g') === 'all' ? 'all' : 'mine'}` : '';
   const person = (v: string | null) => (v === NO_PERSON ? 'Chưa phân công' : v);
   const presetLabel = [params.get('status') && `Tình trạng ${params.get('status')}`, params.get('kd') && `Sale: ${person(params.get('kd'))}`, params.get('am') && `AM: ${person(params.get('am'))}`].filter(Boolean).join(' · ');
-  const [sort, setSort] = useListSort('customers');
+  const [sort, setSort] = useCustomerSort();
   const projectCount = list.reduce((n, c) => n + (c.sales_projects?.length ?? 0), 0);
   // Cột theo quyền Xem: Hành trình, Sản xuất (Kế hoạch), Làm việc gần nhất (Trao đổi)
   const can = useCan();
@@ -199,7 +206,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
       <div className="cw-toolbar">
         <h2 className="cw-title">{title} <HelpButton /></h2>
         <div className="cw-search grow"><Search size={14} /><input placeholder="Tìm theo khách hàng, dự án, tỉnh, sản phẩm, đầu mối, nhân viên phụ trách…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SortSelect value={sort} onChange={setSort} />
+        <SortSelect value={sort} onChange={setSort} updated={col.talk} />
       </div>
       {presetLabel && <div className="preset-filter small">Đang lọc: <b>{presetLabel}</b> <Link to={`/customers${g}`}>Bỏ lọc</Link></div>}
       {!list.length ? <Empty title={total ? 'Không có khách hàng phù hợp' : 'Chưa có khách hàng nào bạn được xem'}>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareBy, toListSort } from './list-sort';
+import { compareBy, toListSort, type ListSort } from './list-sort';
 import { byProvince, NO_PROVINCE } from './customer-filter';
 
 const c = (id: number, name: string, province_code: string | null, province_name: string | null, created_at: string) => ({ customer: { id, name, province_code, province_name, created_at } });
@@ -12,10 +12,18 @@ const rows = [
   c(5, 'Khách lẻ', null, null, '2026-12-19 09:00:00'),
   c(6, 'Khách hàng A', '46', 'Thành phố Huế', '2026-12-19 08:00:00'),
 ];
-const view = (sort: 'newest' | 'az' | 'region') => byProvince(rows, sort).map((g) => [g.province, g.items.map((x) => x.customer.id)]);
+const view = (sort: ListSort) => byProvince(rows, sort).map((g) => [g.province, g.items.map((x) => x.customer.id)]);
 
 test('newest: the province with the latest customer comes first, newest customer first inside it, no province last', () => {
   assert.deepEqual(view('newest'), [['Thành phố Huế', [6, 1]], ['Thành phố Hà Nội', [3, 2]], ['Thành phố Cần Thơ', [4]], [NO_PROVINCE, [5]]]);
+});
+
+test('updated: latest talk first for provinces and customers; no talk goes after, newest created first', () => {
+  const at: Record<number, string> = { 1: '2026-12-20T08:00:00.000Z', 2: '2026-12-24T08:00:00.000Z', 5: '2026-12-25T08:00:00.000Z' };
+  const talked = rows.map((r) => ({ customer: { ...r.customer, last_talk_at: at[r.customer.id] ?? null } }));
+  assert.deepEqual(byProvince(talked, 'updated').map((g) => [g.province, g.items.map((x) => x.customer.id)]),
+    [['Thành phố Hà Nội', [2, 3]], ['Thành phố Huế', [1, 6]], ['Thành phố Cần Thơ', [4]], [NO_PROVINCE, [5]]]);
+  assert.equal(toListSort('updated'), 'updated');
 });
 
 test('A-Z: provinces and customers by Vietnamese name', () => {

@@ -93,13 +93,18 @@ r.get('/', (req, res) => {
     if (!projectsByCustomer.has(sp.customer_id)) projectsByCustomer.set(sp.customer_id, []);
     projectsByCustomer.get(sp.customer_id)!.push(sp);
   }
+  // Giờ ghi trao đổi gần nhất (để sắp xếp Cập nhật gần nhất): trao đổi của dự án, bước trong phạm vi; trao đổi chung cần Thông tin khách hàng – Xem
+  const spVis = visibleSalesProjectsSql(req.user);
+  const lastTalk = new Map(!perms.has('ctalk.view') ? [] : all<{ customer_id: number; at: string }>(`SELECT a.customer_id, MAX(a.created_at) AS at FROM customer_activities a
+    WHERE a.sales_project_id IN (SELECT sp.id FROM sales_projects sp WHERE ${spVis.sql}) ${perms.has('customer.view') ? 'OR a.sales_project_id IS NULL' : ''}
+    GROUP BY a.customer_id`, ...spVis.params).map((x) => [x.customer_id, x.at] as const));
   if (!perms.has('customer.view')) {
     const ids = [...projectsByCustomer.keys()];
     if (!ids.length) return res.json([]);
     return res.json(all<{ id: number }>(`SELECT c.id, c.name, c.province_code, gp.name AS province_name, c.is_archived, (${mine.sql}) AS is_mine
       FROM customers c LEFT JOIN geo_provinces gp ON gp.code = c.province_code
       WHERE c.id IN (${ids.map(() => '?').join(',')}) ${archived ? '' : 'AND c.is_archived = 0'} ORDER BY c.name`, ...mine.params, ...ids)
-      .map((c) => ({ ...c, sales_projects: projectsByCustomer.get(c.id) ?? [] })));
+      .map((c) => ({ ...c, ...(perms.has('ctalk.view') ? { last_talk_at: lastTalk.get(c.id) ?? null } : {}), sales_projects: projectsByCustomer.get(c.id) ?? [] })));
   }
   const openTasks = new Map(all<{ customer_id: number; n: number }>("SELECT customer_id, COUNT(*) n FROM customer_tasks WHERE status <> 'done' GROUP BY customer_id")
     .map((x) => [x.customer_id, x.n]));
@@ -117,7 +122,7 @@ r.get('/', (req, res) => {
     FROM customers c LEFT JOIN geo_provinces gp ON gp.code = c.province_code LEFT JOIN geo_wards gw ON gw.code = c.ward_code
     WHERE ${vis.sql} ${archived ? '' : 'AND c.is_archived = 0'} ORDER BY c.name`, ...mine.params, ...vis.params).map((c: any) => {
     const projects = projectsByCustomer.get(c.id) ?? [];
-    return { ...c, sales_projects: projects, product_name: [...new Set(projects.map((p) => p.product_name).filter(Boolean))].join(', ') || null,
+    return { ...c, last_talk_at: lastTalk.get(c.id) ?? null, sales_projects: projects, product_name: [...new Set(projects.map((p) => p.product_name).filter(Boolean))].join(', ') || null,
       ...(canTask ? { open_tasks: openTasks.get(c.id) ?? 0 } : {}) };
   }));
 });

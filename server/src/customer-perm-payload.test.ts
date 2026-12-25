@@ -27,6 +27,8 @@ const noDashboard = user('nodash', role('Không Dashboard', ['customer.view', 'c
 const bare = user('bare', role('Chỉ xem khách hàng', BASE));
 const journeyOnly = user('journey', role('Xem hành trình', [...BASE, 'journey.view']));
 const projectCreator = user('creator', role('Tạo dự án', ['project.create']));
+const talkOwn = user('talkown', role('Xem trao đổi khách hàng liên quan', ['customer.view', 'sales_project.view', 'ctalk.view']));
+const talkProject = user('talkproject', role('Xem trao đổi, không xem khách hàng', ['sales_project.view', 'ctalk.view']));
 const admin = user('admin', null, 1);
 
 const past = '2020-01-01';
@@ -87,6 +89,24 @@ test('customer list: open tasks, last activity, production count and project ext
   assert.equal(typeof fp.journey_overdue, 'number');
   assert.equal(fp.call_alert.date, past);
   assert.equal(fp.project_key, 'SY');
+});
+
+test('customer list: last_talk_at = latest recorded time of the talks the viewer can see', async () => {
+  const c2 = run("INSERT INTO customers(name) VALUES ('Sở Z')").id;
+  const mk = (code: string) => run('INSERT INTO sales_projects(customer_id, code, name) VALUES (?, ?, ?)', c2, code, code).id;
+  const seen = mk('SZ-01'), hidden = mk('SZ-02');
+  run("INSERT INTO sales_project_owners(sales_project_id, user_id, role) VALUES (?, ?, 'dev'), (?, ?, 'dev')", seen, talkOwn, seen, talkProject);
+  // Ngày làm việc ghi lùi không ảnh hưởng: tính theo giờ ghi
+  const talk = (spId: number | null, at: string) => run("INSERT INTO customer_activities(customer_id, user_id, kind, activity_date, content, sales_project_id, created_at) VALUES (?, ?, 'meeting', '2026-01-01', 'x', ?, ?)", c2, admin, spId, at);
+  talk(seen, '2026-02-01T00:00:00.000Z');
+  talk(null, '2026-02-02T00:00:00.000Z');
+  talk(hidden, '2026-02-03T00:00:00.000Z');
+  const at = async (u: number) => (await api(u, '/')).body.find((x: any) => x.id === c2)?.last_talk_at;
+  assert.equal(await at(admin), '2026-02-03T00:00:00.000Z');
+  assert.equal(await at(talkOwn), '2026-02-02T00:00:00.000Z', 'not the project outside the scope');
+  assert.equal(await at(bare), null, 'needs Trao đổi – Xem');
+  run('DELETE FROM customer_activities WHERE sales_project_id = ?', hidden);
+  assert.equal(await at(talkProject), '2026-02-01T00:00:00.000Z', 'general talk needs Thông tin khách hàng – Xem');
 });
 
 test('customer detail no longer carries production issues; sales project detail strips the other functions', async () => {

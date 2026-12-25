@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 25/12/2026 — Sắp xếp khách hàng theo Cập nhật gần nhất
+- Ô **Sắp xếp** của danh sách khách hàng có thêm **Cập nhật gần nhất**: khách hàng có trao đổi mới ghi gần nhất lên đầu. Cần quyền **Trao đổi – Xem**. Xem [Không gian Khách hàng](/help/kh-tong-quan).
+
 ## 19/12/2026 — Sắp xếp danh sách khách hàng, danh sách dự án
 - Hai danh sách có ô **Sắp xếp**: **Ngày tạo mới nhất** (mặc định), **Tên A-Z**, **Khu vực tỉnh/thành phố** (theo mã đơn vị hành chính). Cột bên trái đổi thứ tự theo.
 - Hai danh sách có thêm cột **Ngày tạo**.

@@ -390,6 +390,8 @@ export interface Customer {
   project_count?: number;
   contact_count?: number;
   last_activity_date?: string | null;
+  /** Giờ ghi trao đổi gần nhất (chung, dự án, bước) trong phạm vi được xem — để sắp xếp; null khi chưa có hoặc không được xem Trao đổi */
+  last_talk_at?: string | null;
   contact_name?: string | null;
   contact_phone?: string | null;
   contact_email?: string | null;
