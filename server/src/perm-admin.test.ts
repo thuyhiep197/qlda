@@ -106,16 +106,19 @@ test('all effective user and role management permissions allow full account admi
   })).status, 200);
 
   // Người đủ quyền quản lý tài khoản (Người dùng + Phân quyền) tự cấp quyền riêng cho mình được, có ghi nhật ký bảo mật;
-  // nhưng vẫn không tự đổi nhóm hay sửa nhóm của mình.
+  // sửa được quyền của nhóm mình đang thuộc; nhưng vẫn không tự đổi sang nhóm khác.
   assert.equal((await api(accountManager, 'PATCH', `/users/${accountManager}`, { default_role_id: crossModule })).status, 403);
+  const ownBefore = JSON.parse(get<{ permissions: string }>('SELECT permissions FROM roles WHERE id = ?', accountManagerRole)!.permissions) as string[];
+  assert.ok(!ownBefore.includes('task_screen.view'));
+  assert.equal((await api(accountManager, 'PATCH', `/roles/${accountManagerRole}`, { permissions: [...ownBefore, 'task_screen.view'] })).status, 200);
+  assert.ok(get("SELECT 1 FROM audit_log WHERE action = 'role_permissions' AND user_id = ? AND detail LIKE '%task_screen.view%'", accountManager));
+  assert.equal((await api(accountManager, 'PATCH', `/roles/${accountManagerRole}`, { permissions: ownBefore })).status, 200);
+  // Ghi quyền riêng = thay cả danh sách: sau bước này tài khoản không còn quyền quản lý nào
   assert.equal((await api(accountManager, 'PUT', `/users/${accountManager}/permissions`, {
     overrides: { 'customer.view': 'allow' },
   })).status, 200);
   assert.ok(get("SELECT 1 FROM audit_log WHERE action = 'user_permissions' AND user_id = ? AND target = (SELECT username FROM users WHERE id = ?)",
     accountManager, accountManager));
-  assert.equal((await api(accountManager, 'PATCH', `/roles/${accountManagerRole}`, {
-    permissions: ['customer.view'],
-  })).status, 403);
 
   // Nhóm và tài khoản Quản trị hệ thống tiếp tục dành riêng cho quản trị hệ thống.
   assert.equal((await api(accountManager, 'POST', '/users', {

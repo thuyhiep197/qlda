@@ -284,14 +284,8 @@ r.patch('/roles/:id', need('role.edit'), (req, res) => {
   if (get('SELECT 1 FROM roles WHERE name = ? AND id <> ?', name, role.id)) throw badRequest('Tên vai trò đã tồn tại');
   if (req.body?.permissions !== undefined) {
     const permissions = cleanPerms(req.body.permissions);
+    // Kể cả nhóm của chính mình: đủ quyền quản lý tài khoản thì cấp được mọi quyền, người khác chỉ cấp được quyền mình đang có
     checkGrantable(req.user, permissions, JSON.parse(role.permissions || '[]'));
-    // Không cho người quản lý tài khoản tự nâng quyền qua nhóm đang gán cho chính mình.
-    if (!req.user.is_admin && role.id === accountRoleId(req.user.id)) {
-      const mine = userPermissions(req.user);
-      if ((JSON.parse(permissions) as string[]).some((permission) => !mine.has(permission))) {
-        throw forbidden('Không thể tự nâng quyền qua nhóm người dùng của mình');
-      }
-    }
   }
   run('UPDATE roles SET name = ?, description = ?, permissions = ? WHERE id = ?',
     name,

@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 25/12/2026 — Lưu quyền cho nhóm của chính mình
+- Người có đủ mọi ô của **Người dùng** và **Nhóm người dùng & phân quyền** lưu được quyền cho cả nhóm mình đang thuộc. Xem [Phân quyền](/help/qt-phan-quyen).
+
 ## 25/12/2026 — Màn hình Công việc
 - Thanh bên có thêm mục **Công việc**: công việc ở mọi khách hàng, dự án của khách hàng trong một bảng, mở ra là việc giao cho bạn. Chuyển sang **Việc tôi giao** hoặc **Tất cả công việc** ở đầu bảng; giao, sửa, xóa việc ngay tại đây.
 - Công việc có thêm **Ngày bắt đầu**. Việc đã giao từ trước để trống ngày này.
