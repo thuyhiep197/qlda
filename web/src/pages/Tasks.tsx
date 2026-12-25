@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { hasPerm, useMe, useUsersBasic } from '../hooks';
 import type { CustomerTask } from '../types';
 import { overdueDays } from '../customer-filter';
+import { filterTasks, NO_TASK_FILTER, TASK_DATES, TASK_PERIODS, type TaskFilter } from '../task-filter';
 import { fmtDate, today } from '../util';
 import { Empty, Modal, Spinner, toast, toastError } from '../components/ui';
 import { SearchSelect } from '../components/SearchSelect';
@@ -34,6 +35,11 @@ export default function Tasks() {
   const [form, setForm] = useState<CustomerTask | 'new' | null>(null);
   const canAdd = hasPerm(me, 'task_screen.create'), canEdit = hasPerm(me, 'task_screen.edit'), canDeleteAll = hasPerm(me, 'task_screen.delete');
   const now = today();
+  // Bộ lọc giữ nguyên khi chuyển danh sách
+  const [filter, setFilter] = useState<TaskFilter>(NO_TASK_FILTER);
+  const pick = (k: keyof TaskFilter) => (e: { target: { value: string } }) => setFilter({ ...filter, [k]: e.target.value } as TaskFilter);
+  const shown = filterTasks(tasks ?? [], filter, now);
+  const filtering = !!filter.period || !!filter.status;
 
   const setStatus = async (t: CustomerTask, status: string) => {
     try { await api.patch(`/tasks/${t.id}`, { status }); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
@@ -54,14 +60,29 @@ export default function Tasks() {
         {scopes.map(([k, label]) => <button key={k} type="button" className={k === scope ? 'on' : ''} aria-pressed={k === scope}
           onClick={() => setParams(k === 'mine' ? {} : { g: k }, { replace: true })}>{label}</button>)}
       </div>
-      {isLoading ? <Spinner /> : !tasks ? <Empty title={error instanceof Error ? error.message : 'Không tải được danh sách công việc'} /> : !tasks.length ? <Empty title={empty} /> : (
+      <div className="filter-bar">
+        <select value={filter.dateField} onChange={pick('dateField')} aria-label="Lọc thời gian theo">
+          {TASK_DATES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+        <select className={filter.period ? 'filter-on' : ''} value={filter.period} onChange={pick('period')} aria-label="Khoảng thời gian">
+          {TASK_PERIODS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+        {filter.period === 'custom' && <>
+          <label className="row gap-xs small">Từ ngày <input type="date" max={filter.to || undefined} value={filter.from} onChange={pick('from')} /></label>
+          <label className="row gap-xs small">Đến ngày <input type="date" min={filter.from || undefined} value={filter.to} onChange={pick('to')} /></label>
+        </>}
+        <select className={filter.status ? 'filter-on' : ''} value={filter.status} onChange={pick('status')} aria-label="Lọc theo trạng thái">
+          <option value="">Mọi trạng thái</option>
+          {STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+          <option value="overdue">Quá hạn</option></select>
+        {filtering && <button type="button" className="btn btn-subtle" onClick={() => setFilter(NO_TASK_FILTER)}>Xóa lọc</button>}
+      </div>
+      {isLoading ? <Spinner /> : !tasks ? <Empty title={error instanceof Error ? error.message : 'Không tải được danh sách công việc'} /> : !tasks.length ? <Empty title={empty} /> : !shown.length ? <Empty title="Không có công việc nào khớp bộ lọc" /> : (
         <div className="table-wrap">
           <table className="table table-tasks">
             <thead><tr><th>Ngày giao việc</th><th>Tỉnh/thành phố</th><th>Tên khách hàng</th><th>Tên công việc</th><th>Trạng thái</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Người thực hiện</th><th>Người giao việc</th>{(canEdit || canDeleteAll || canAdd) && <th />}</tr></thead>
-            <tbody>{tasks.map((t) => {
+            <tbody>{shown.map((t) => {
               const late = overdueDays(t.due_date, t.status, now);
               return (
-                <tr key={t.id}>
+                <tr key={t.id} className={late ? 'j-late' : ''}>
                   <td className="nowrap">{fmtDate(t.created_at)}</td>
                   <td className="task-prov">{t.province_name ?? <span className="muted">—</span>}</td>
                   <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
@@ -75,7 +96,8 @@ export default function Tasks() {
                       {STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
                     : <span className={`lozenge lozenge-${STEP_STATUS[t.status].tone}`}>{STEP_STATUS[t.status].label}</span>}</td>
                   <td className="nowrap">{fmtDate(t.start_date)}</td>
-                  <td className="nowrap">{late ? <span className="overdue strong" data-tip={`Quá hạn ${late} ngày`}>{fmtDate(t.due_date)}</span> : fmtDate(t.due_date)}</td>
+                  <td className="nowrap">{late ? <><span className="overdue strong">{fmtDate(t.due_date)}</span>
+                    <div><span className="lozenge lozenge-red j-late-badge"><AlertTriangle size={11} /> Quá hạn {late} ngày</span></div></> : fmtDate(t.due_date)}</td>
                   <td className="task-person">{t.assignee_name ?? <span className="muted">Chưa giao</span>}</td>
                   <td className="task-person">{t.created_by_name}</td>
                   {(canEdit || canDeleteAll || canAdd) && <td className="num nowrap">

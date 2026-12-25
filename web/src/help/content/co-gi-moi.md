@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 25/12/2026 — Lọc công việc, cảnh báo quá hạn
+- Màn **Công việc** lọc được theo thời gian (ngày kết thúc, ngày bắt đầu hoặc ngày giao việc) và theo trạng thái, kể cả **Quá hạn**. Việc quá hạn tô đỏ cả dòng, kèm số ngày. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
+
 ## 25/12/2026 — Lưu quyền cho nhóm của chính mình
 - Người có đủ mọi ô của **Người dùng** và **Nhóm người dùng & phân quyền** lưu được quyền cho cả nhóm mình đang thuộc. Xem [Phân quyền](/help/qt-phan-quyen).
 

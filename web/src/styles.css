@@ -1338,5 +1338,6 @@ h1 .help-inline, h2 .help-inline { display: inline-flex; vertical-align: -5px; m
 .table-tasks .task-status { width: auto; font-size: 12px; padding: 3px 4px; }
 .table-tasks .lozenge { text-transform: none; font-size: 12px; }
 .table-tasks td.task-cust { min-width: 120px; }
+.table-tasks .j-late-badge { margin: 3px 0 0; }
 @media (min-width: 1600px) { .table-tasks td.task-person, .table-tasks td.task-prov { white-space: nowrap; } }
 @media (max-width: 1400px) { .table-tasks th { white-space: normal; } .table-tasks th, .table-tasks td { padding-left: 5px; padding-right: 5px; } }

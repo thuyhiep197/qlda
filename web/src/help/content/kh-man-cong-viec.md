@@ -26,11 +26,17 @@ Mục **Công việc** trên thanh bên gom công việc ở các khách hàng v
 | **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng (nếu có); bấm tên để mở dự án / khách hàng đó nếu bạn được xem |
 | **Trạng thái** | Chưa bắt đầu, Đang thực hiện, Hoàn thành |
 | **Ngày bắt đầu** | Ngày bắt đầu đã nhập khi giao việc |
-| **Ngày kết thúc** | Hạn của công việc; quá hạn thì tô đỏ |
+| **Ngày kết thúc** | Hạn của công việc; việc chưa xong mà quá hạn thì cả dòng tô đỏ, kèm nhãn **Quá hạn … ngày** |
 | **Người thực hiện** | Người được giao |
 | **Người giao việc** | Người tạo công việc |
 
 Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã hoàn thành nằm cuối bảng.
+
+## Lọc công việc
+
+- **Thời gian**: chọn tiêu chí **Ngày kết thúc**, **Ngày bắt đầu** hoặc **Ngày giao việc**, rồi chọn **Hôm nay**, **Tuần này** (Thứ Hai đến Chủ nhật), **Tháng này**, hoặc **Tùy chọn…** để nhập **Từ ngày**, **Đến ngày** (bỏ trống một đầu cũng được). Việc chưa nhập ngày của tiêu chí đang chọn không hiện.
+- **Trạng thái**: Chưa bắt đầu, Đang thực hiện, Hoàn thành, hoặc **Quá hạn** (chưa xong mà đã qua Ngày kết thúc).
+- Bộ lọc giữ nguyên khi chuyển danh sách. Bấm **Xóa lọc** để xem lại tất cả.
 
 ## Thao tác
 

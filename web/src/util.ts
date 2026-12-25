@@ -74,7 +74,9 @@ export function initials(name?: string | null) {
   return ((parts.length > 1 ? parts[parts.length - 2][0] : '') + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
+/** Ngày (YYYY-MM-DD) theo giờ máy của một ngày hoặc một thời điểm ISO */
+export const dayOf = (v: string) => { if (v.length === 10) return v; const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
+export const today = () => dayOf(new Date().toISOString());
 export const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86400_000).toISOString().slice(0, 10);
 
 export const isOverdue = (i: { due_date: string | null; status_category: Category }) =>
