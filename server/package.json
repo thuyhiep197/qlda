@@ -8,14 +8,15 @@
     "start": "node --env-file-if-exists=../.env --import tsx src/index.ts",
     "seed:demo": "node --env-file-if-exists=../.env --import tsx src/seed-demo.ts",
     "typecheck": "tsc --noEmit",
-    "backup": "node --env-file-if-exists=../.env --import tsx src/backup.ts"
-    ,"test": "tsx --test"
+    "backup": "node --env-file-if-exists=../.env --import tsx src/backup.ts",
+    "test": "tsx --test"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
+    "nodemailer": "^11.1.0",
     "tsx": "^4.20.6"
   },
   "devDependencies": {
@@ -24,6 +25,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "typescript": "^5.9.3"
   }
 }

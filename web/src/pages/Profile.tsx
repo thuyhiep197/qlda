@@ -174,7 +174,7 @@ function NotificationsTab({ me }: { me: Me }) {
   return (
     <div className="card stack">
       <h3>Thông báo trên chuông</h3>
-      <p className="muted small">Chọn những thông báo muốn nhận. Tắt một loại thì chuông không báo loại đó nữa (các thông báo đã có vẫn giữ nguyên).</p>
+      <p className="muted small">Chọn những thông báo muốn nhận. Tắt một loại thì chuông không báo loại đó nữa (các thông báo đã có vẫn giữ nguyên). Loại <b>được giao</b> còn gửi qua email của tài khoản (khi hệ thống đã bật gửi email); tắt loại này thì cũng không nhận email.</p>
       {NOTIFY.map((n) => (
         <label key={n.key} className="switch-row">
           <span>{n.label}</span>

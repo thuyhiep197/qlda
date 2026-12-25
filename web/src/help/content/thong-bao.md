@@ -23,6 +23,12 @@ Bấm vào thông báo: QLDA mở đúng issue, khách hàng, dự án hoặc b�
 ### Chọn loại thông báo muốn nhận
 Vào **Cài đặt tài khoản** → **Thông báo**, bật / tắt từng loại. Tắt một loại thì chuông không báo loại đó nữa (thông báo đã có vẫn giữ). Hai mục **Tôi được giao một issue** và **Có người @nhắc đến tôi** áp dụng cả cho công việc, bước hành trình, lịch gọi và trao đổi của khách hàng. Nhắc nhở bước hành trình / lịch gọi đến hạn luôn được gửi. Xem [Cài đặt tài khoản](/help/ho-so-ca-nhan).
 
+### Nhận email khi được giao việc
+Khi hệ thống đã bật gửi email và chuông báo bạn **được giao** issue, công việc, bước hành trình hoặc lịch gọi, QLDA gửi thêm email đến địa chỉ email của tài khoản, kèm liên kết mở đúng việc đó. Nhiều việc giao liền nhau được gộp trong một email.
+
+- Tài khoản chưa có email thì không nhận được; nhờ quản trị bổ sung.
+- Không muốn nhận email thì tắt mục **Tôi được giao một issue** ở **Cài đặt tài khoản** → **Thông báo**; chuông cũng không báo loại này nữa.
+
 ## Khi nào bạn nhận thông báo
 
 **Công việc (issue) dự án:**

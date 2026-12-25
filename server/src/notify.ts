@@ -6,6 +6,7 @@
  *  - Không thông báo cho chính người thực hiện thao tác.
  */
 import { all, get, now, run } from './db.ts';
+import { queueAssignedMail } from './mailer.ts';
 import { canSeeCustomer, canSeeSalesProject, mentionableIds, visibleCustomersSql, visibleSalesProjectsSql } from './customer-access.ts';
 import { activeUsersWith, hasSubsystem, userPermissions, type Permission } from './permissions.ts';
 
@@ -157,8 +158,9 @@ export function notify(userIds: Iterable<number>, actorId: number | null, issueI
     // Không có quyền xem issue thì không nhận thông báo issue
     const u = activeUser(id);
     if (!u || !userPermissions(u).has(ISSUE_NOTICE_PERM)) continue;
-    run('INSERT INTO notifications(user_id, actor_id, issue_id, type, text, created_at) VALUES (?,?,?,?,?,?)',
+    const n = run('INSERT INTO notifications(user_id, actor_id, issue_id, type, text, created_at) VALUES (?,?,?,?,?,?)',
       id, actorId, issueId, type, snippet(text), ts);
+    if (type === 'assigned') queueAssignedMail(id, n.id);
   }
 }
 
@@ -188,8 +190,9 @@ export function notifyCustomer(userIds: Iterable<number | null | undefined>, act
     const u = activeUser(id);
     // Được xem phần chứa thông báo và có quyền Xem của chức năng sinh ra thông báo (hành trình, lịch gọi / trao đổi, công việc)
     if (!u || !inNoticeScope(u, customerId, link) || !canSeeCustomerNotice(userPermissions(u), link, type)) continue;
-    run('INSERT INTO notifications(user_id, actor_id, customer_id, link, type, text, created_at) VALUES (?,?,?,?,?,?,?)',
+    const n = run('INSERT INTO notifications(user_id, actor_id, customer_id, link, type, text, created_at) VALUES (?,?,?,?,?,?,?)',
       id, actorId, customerId, link, type, snippet(text), ts);
+    if (type === 'assigned') queueAssignedMail(id, n.id);
   }
 }
 

@@ -95,8 +95,14 @@ Bỏ service `caddy` trong `docker-compose.yml`. Cấu hình web server sẵn c�
 | `LOGIN_LOCKOUT` | (bật) | Sai mật khẩu 5 lần liên tiếp → khóa hẳn tài khoản (quản trị viên mở khóa trong Quản trị → Tài khoản; tài khoản quản trị bị khóa thì dùng `emergency.ts restore`); mỗi IP sai 30 lần bị chặn 15 phút. Đặt `off` để tắt (không khuyến nghị) |
 | `JWT_SECRET` | tự sinh, lưu trong CSDL | Khóa ký phiên đăng nhập |
 | `TZ` | Asia/Ho_Chi_Minh | Múi giờ |
+| `SMTP_USER` / `SMTP_PASS` | — | Hộp thư gửi email báo được giao việc và mật khẩu ứng dụng của nó. Bỏ trống thì không gửi email |
+| `SMTP_HOST` / `SMTP_PORT` | smtp.gmail.com / 465 | Máy chủ gửi thư; cổng 465 dùng TLS, cổng khác bắt buộc STARTTLS |
+| `MAIL_FROM` | "QLDA" <SMTP_USER> | Tên và địa chỉ người gửi |
+| `APP_URL` | https://DOMAIN | Địa chỉ dùng cho liên kết trong email |
 
 `COOKIE_SECURE` luôn được `docker-compose.yml` đặt là `true` trên server.
+
+**Bật gửi email:** điền `SMTP_USER`, `SMTP_PASS` vào `.env`, chạy `docker compose up -d`, rồi xem `docker compose logs qlda | grep Email`. Dòng "Email: sẵn sàng" là đăng nhập được hộp thư; "không đăng nhập được" thì kiểm tra lại mật khẩu ứng dụng, hoặc server có bị nhà mạng chặn cổng 465 không.
 
 ## Cứu hộ khẩn cấp khi tài khoản quản trị bị chiếm hoặc bị khóa
 
