@@ -52,7 +52,7 @@ export default function SalesProjectSide({ customer, sp }: { customer: CustomerR
       {can('plan.view') && <ProductionBlock production={sp.production && !sp.production.is_archived ? [sp.production] : []} />}
       {can('ctalk.view') && <CallSchedule customerId={customer.id} projectId={sp.id} calls={sp.calls} members={sp.member_ids} />}
       {/* Công việc, Tài liệu, Trao đổi: chỉ khi có quyền Xem chức năng đó */}
-      {can('ctask.view') && <Tasks customerId={customer.id} tasks={sp.tasks} projectId={sp.id} members={sp.member_ids} />}
+      {can('ctask.view') && <Tasks customer={customer} tasks={sp.tasks} projects={[sp]} projectId={sp.id} members={sp.member_ids} />}
       {can('cfile.view') && <Block title={`Tài liệu (${sp.files.length})`} extra={can('cfile.create') && <UploadButton customerId={customer.id} projectId={sp.id} />}>
         <FileList customerId={customer.id} files={sp.files} showWhere />
       </Block>}

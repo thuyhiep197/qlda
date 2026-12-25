@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Download, FileText, Mail, Paperclip, Pencil, Phone, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, Download, FileText, Mail, Paperclip, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { api, refreshAll } from '../../api';
 import { useMe, useUsersBasic } from '../../hooks';
 import { useCan } from './manage';
@@ -8,11 +8,10 @@ import type { CustomerDetail, CustomerFile, CustomerTask } from '../../types';
 import { CUSTOMER_STATUS_CLASS, overdueDays } from '../../customer-filter';
 import { colorOf, fmtDate, fmtDateTime, fmtSize, lozengeOf, PROJECT_STATUSES, today } from '../../util';
 import { CustomerModal } from '../Customers';
+import { TaskModal } from '../Tasks';
 import { toast, toastError } from '../../components/ui';
 import { refreshCustomer } from './JourneyPane';
 import { Talk } from './StepPanel';
-import { DateInput } from '../../components/fields';
-import { SearchSelect } from '../../components/SearchSelect';
 
 /** Khối thu gọn được trong cột phải — mặc định thu gọn; bấm nút ở đầu khối (VD + đặt lịch) thì tự mở ra */
 export function Block({ title, extra, children, open: initial = false }: { title: ReactNode; extra?: ReactNode; children: ReactNode; open?: boolean }) {
@@ -119,7 +118,7 @@ export default function CustomerSide({ c }: { c: CustomerDetail }) {
         ))}
       </Block>
       {/* Công việc, Tài liệu, Trao đổi: chỉ khi có quyền Xem chức năng đó */}
-      {can('ctask.view') && <Tasks customerId={c.id} tasks={c.tasks} showProject members={c.member_ids} />}
+      {can('ctask.view') && <Tasks customer={c} tasks={c.tasks} projects={c.sales_projects.filter((p) => !p.is_archived)} showProject members={c.member_ids} />}
       {can('cfile.view') && <Block title={`Tài liệu (${c.files.length})`} extra={can('cfile.create') && <UploadButton customerId={c.id} />}>
         <FileList customerId={c.id} files={c.files} showWhere />
       </Block>}
@@ -134,29 +133,23 @@ const TASK_STATUS = { todo: 'Chưa bắt đầu', doing: 'Đang thực hiện', 
 /**
  * Công việc: của khách hàng (gộp cả việc chung và việc của các dự án, showProject) hoặc của một dự án (projectId).
  */
-export function Tasks({ customerId, tasks, projectId, showProject, members }: {
-  customerId: number; tasks: CustomerTask[]; projectId?: number; showProject?: boolean;
+export function Tasks({ customer, tasks, projects, projectId, showProject, members }: {
+  customer: { id: number; name: string }; tasks: CustomerTask[]; projectId?: number; showProject?: boolean;
+  /** Dự án chọn được khi giao việc */
+  projects: { id: number; name: string }[];
   /** Chỉ giao việc cho người tham gia dự án của khách hàng */
   members: number[];
 }) {
   const { data: me } = useMe();
   const can = useCan();
-  const { data: users } = useUsersBasic();
+  const customerId = customer.id;
   const canAdd = can('ctask.create'), canEdit = can('ctask.edit'), canDeleteAll = can('ctask.delete');
   const [showDone, setShowDone] = useState(false);
-  const [d, setD] = useState({ title: '', assignee_id: '', start_date: '', due_date: '' });
+  const [adding, setAdding] = useState(false);
   const now = today();
   const open = tasks.filter((t) => t.status !== 'done');
   const list = showDone ? tasks : open;
 
-  const add = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      await api.post(`/customers/${customerId}/tasks`, { ...d, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null, sales_project_id: projectId ?? null });
-      setD({ title: '', assignee_id: d.assignee_id, start_date: '', due_date: '' });
-      await refreshCustomer(customerId);
-    } catch (err) { toastError(err); }
-  };
   const update = async (t: CustomerTask, body: object) => {
     try { await api.patch(`/customers/${customerId}/tasks/${t.id}`, body); await refreshCustomer(customerId); } catch (e) { toastError(e); }
   };
@@ -167,23 +160,7 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
 
   return (
     <Block title="Công việc">
-      {canAdd && (
-        <form className="stack-sm mb" onSubmit={add}>
-          <input required placeholder={projectId ? '+ Thêm việc của dự án, VD: Gửi báo giá…' : '+ Thêm việc chung của khách hàng…'} value={d.title}
-            onChange={(e) => setD({ ...d, title: e.target.value })} aria-label="Tên công việc" />
-          {d.title && <>
-            <SearchSelect value={d.assignee_id} onChange={(e) => setD({ ...d, assignee_id: e.target.value })} aria-label="Người thực hiện">
-              <option value="">Người thực hiện…</option>
-              {users?.filter((u) => members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
-            </SearchSelect>
-            <div className="form-grid">
-              <label className="field"><span>Ngày bắt đầu</span><DateInput value={d.start_date} onChange={(start_date) => setD({ ...d, start_date })} /></label>
-              <label className="field"><span>Hạn</span><DateInput min={d.start_date || undefined} value={d.due_date} onChange={(due_date) => setD({ ...d, due_date })} /></label>
-            </div>
-            <div className="row"><div className="spacer" /><button className="btn btn-primary btn-sm">Thêm</button></div>
-          </>}
-        </form>
-      )}
+      {canAdd && <button className="btn btn-sm mb" onClick={() => setAdding(true)}><Plus size={14} /> Giao việc</button>}
       {!list.length ? <p className="muted small">{tasks.length ? 'Không còn việc chưa xong' : 'Chưa có công việc'}</p> : list.map((t) => {
         const late = overdueDays(t.due_date, t.status, now);
         return (
@@ -203,6 +180,7 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
         );
       })}
       {tasks.length > open.length && <a className="small" onClick={() => setShowDone(!showDone)}>{showDone ? 'Ẩn việc đã xong' : `Xem cả ${tasks.length - open.length} việc đã xong`}</a>}
+      {adding && <TaskModal at={{ customer, projects, projectId, members }} onClose={() => setAdding(false)} />}
     </Block>
   );
 }

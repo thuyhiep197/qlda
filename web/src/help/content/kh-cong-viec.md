@@ -13,7 +13,7 @@ keywords: việc kinh doanh, giao việc, hạn, quá hạn, hoàn thành, việ
 Khối **Công việc** ở cột phải dùng để ghi các việc cần làm với khách hàng (VD gửi báo giá, chuẩn bị demo), giao cho người làm và đặt hạn.
 
 - Ở **màn dự án** của khách hàng: việc **của dự án** đó.
-- Ở **màn khách hàng**: hiện **tất cả** việc (việc chung của khách hàng và việc của các dự án, có ghi tên dự án); việc thêm ở đây là **việc chung** của khách hàng.
+- Ở **màn khách hàng**: hiện **tất cả** việc (việc chung của khách hàng và việc của các dự án, có ghi tên dự án); việc giao ở đây là **việc chung** của khách hàng, hoặc của dự án bạn chọn.
 
 ![Khối Công việc](/help/img/kh-cong-viec.webp)
 
@@ -22,11 +22,11 @@ Mỗi việc hiện tên việc, người thực hiện, ngày bắt đầu, h�
 ## Thao tác
 
 :::perm ctask.create
-### Thêm việc
+### Giao việc
 
-1. Mở khối **Công việc**, gõ tên việc vào ô **+ Thêm việc…**.
-2. Chọn **Người thực hiện**, **Ngày bắt đầu** và **Hạn** (không bắt buộc).
-3. Bấm **Thêm**. Người được giao nhận thông báo trên chuông.
+1. Mở khối **Công việc**, bấm **+ Giao việc**. Cửa sổ **Giao việc** mở ra, giống ở màn [Công việc](/help/kh-man-cong-viec), khách hàng đã chọn sẵn.
+2. Nhập **Tên công việc**; nếu cần, nhập **Mô tả** và chọn **Người thực hiện**, **Trạng thái**, **Ngày bắt đầu**, **Ngày kết thúc**. Ở màn khách hàng, chọn được **Dự án của khách hàng**, để trống là việc chung; ở màn dự án, dự án đã chọn sẵn.
+3. Bấm **Giao việc**. Người được giao nhận thông báo trên chuông.
 
 Chỉ giao được cho người tham gia dự án của khách hàng (Sale, AM, BA/PM, Dev, Tester, người thực hiện / phối hợp bước) và người được xem tất cả khách hàng.
 :::

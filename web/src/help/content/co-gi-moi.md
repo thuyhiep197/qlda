@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 25/12/2026 — Giao việc từ khách hàng
+- Ở khối **Công việc** của khách hàng, dự án, bấm **+ Giao việc** để mở cùng cửa sổ như ở màn **Công việc**: nhập được mô tả, trạng thái và chọn dự án. Xem [Công việc của khách hàng](/help/kh-cong-viec).
+
 ## 25/12/2026 — Ô ngày dạng ngày/tháng/năm
 - Ô nhập ngày ở phân hệ **Công việc** và **Khách hàng** hiện theo dạng **dd/mm/yyyy**: gõ số (VD 25122026) hoặc bấm biểu tượng lịch để chọn. Ngày gõ sai thì chưa lưu được.
 
