@@ -13,13 +13,19 @@ import { SearchSelect } from '../components/SearchSelect';
 import { HelpButton } from '../help/HelpMenu';
 import { refreshCustomer, STEP_STATUS } from './customers/JourneyPane';
 
-type Scope = 'mine' | 'assigned' | 'all';
+export type Scope = 'mine' | 'assigned' | 'all';
 const SCOPES: [Scope, string, string][] = [
   ['mine', 'Công việc của tôi', 'Bạn chưa được giao công việc nào'],
   ['assigned', 'Việc tôi giao', 'Bạn chưa giao công việc nào cho người khác'],
   ['all', 'Tất cả công việc', 'Chưa có công việc nào bạn được xem'],
 ];
 export const TASK_STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['status'], { label: string; tone: string }][];
+
+/** Các danh sách người dùng được xem; Tất cả công việc cần Xem tất cả */
+export function useTaskScopes() {
+  const { data: me } = useMe();
+  return SCOPES.filter(([k]) => k !== 'all' || hasPerm(me, 'task_screen.view_all'));
+}
 
 /**
  * Phân hệ Công việc: việc của phân hệ Khách hàng (việc chung và việc của từng dự án) gom về một bảng; mặc định là việc giao cho tôi.
@@ -29,7 +35,7 @@ export const TASK_STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['statu
 export default function Tasks() {
   const { data: me } = useMe();
   const [params, setParams] = useSearchParams();
-  const scopes = SCOPES.filter(([k]) => k !== 'all' || hasPerm(me, 'task_screen.view_all'));
+  const scopes = useTaskScopes();
   const [scope, title, empty] = scopes.find(([k]) => k === params.get('g')) ?? scopes[0];
   const { data: tasks, isLoading, error } = useQuery<CustomerTask[]>({ queryKey: ['tasks', scope], queryFn: () => api.get(`/tasks?scope=${scope}`) });
   const [form, setForm] = useState<CustomerTask | 'new' | null>(null);
@@ -88,9 +94,9 @@ export default function Tasks() {
                   <td className="task-prov">{t.province_name ?? <span className="muted">—</span>}</td>
                   <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
                   <td className="task-name">
-                    <Link to={`/tasks/${t.id}`}><b>{t.title}</b></Link>
+                    <Link to={`/tasks/${t.id}?g=${scope}`}><b>{t.title}</b></Link>
                     {t.sales_project_name && <div className="muted small">{t.sales_project_name}</div>}
-                    {desc.text && <div className="muted small task-desc">{desc.text}{desc.cut && <> <Link to={`/tasks/${t.id}`}>Chi tiết</Link></>}</div>}
+                    {desc.text && <div className="muted small task-desc">{desc.text}{desc.cut && <> <Link to={`/tasks/${t.id}?g=${scope}`}>Chi tiết</Link></>}</div>}
                   </td>
                   <td>{canEdit
                     ? <select className="task-status" value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label={`Trạng thái: ${t.title}`}>

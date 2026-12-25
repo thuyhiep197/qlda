@@ -40,7 +40,7 @@ Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã ho
 
 ## Chi tiết công việc và trao đổi
 
-1. Bấm **tên công việc** để mở màn chi tiết: thông tin công việc và phần **Trao đổi**. Bấm tên khách hàng, dự án ở đây để mở màn tương ứng nếu bạn được xem.
+1. Bấm **tên công việc** để mở màn chi tiết, bố cục như chi tiết khách hàng: bên trái là các danh sách công việc, giữa là **Mô tả**, bên phải là **Thông tin công việc** và **Trao đổi**. Bấm tên khách hàng, dự án để mở màn tương ứng nếu bạn được xem.
 2. Ở **Trao đổi**, chọn loại: **Nội bộ** (gõ **@** để nhắc đồng nghiệp) hoặc loại làm việc với khách hàng kèm ngày làm việc.
 3. Nhập nội dung rồi bấm **Gửi**.
 
