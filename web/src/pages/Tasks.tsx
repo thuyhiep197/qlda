@@ -44,7 +44,7 @@ export default function Tasks() {
   };
 
   return (
-    <div className="page">
+    <div className="page page-tasks">
       <div className="page-head">
         <h1>{title} <HelpButton /></h1>
         <div className="spacer" />
@@ -63,7 +63,7 @@ export default function Tasks() {
               return (
                 <tr key={t.id}>
                   <td className="nowrap">{fmtDate(t.created_at)}</td>
-                  <td>{t.province_name ?? <span className="muted">—</span>}</td>
+                  <td className="task-prov">{t.province_name ?? <span className="muted">—</span>}</td>
                   <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
                   <td className="task-name">
                     {t.sales_project_id ? t.open_project ? <Link to={`/customers/${t.customer_id}/p/${t.sales_project_id}`}><b>{t.title}</b></Link> : <b>{t.title}</b>
@@ -76,8 +76,8 @@ export default function Tasks() {
                     : <span className={`lozenge lozenge-${STEP_STATUS[t.status].tone}`}>{STEP_STATUS[t.status].label}</span>}</td>
                   <td className="nowrap">{fmtDate(t.start_date)}</td>
                   <td className="nowrap">{late ? <span className="overdue strong" data-tip={`Quá hạn ${late} ngày`}>{fmtDate(t.due_date)}</span> : fmtDate(t.due_date)}</td>
-                  <td>{t.assignee_name ?? <span className="muted">Chưa giao</span>}</td>
-                  <td>{t.created_by_name}</td>
+                  <td className="task-person">{t.assignee_name ?? <span className="muted">Chưa giao</span>}</td>
+                  <td className="task-person">{t.created_by_name}</td>
                   {(canEdit || canDeleteAll || canAdd) && <td className="num nowrap">
                     {canEdit && <button className="icon-btn" aria-label={`Sửa ${t.title}`} data-tip="Sửa" onClick={() => setForm(t)}><Pencil size={14} /></button>}
                     {(canDeleteAll || (canAdd && t.created_by === me?.id)) && <button className="icon-btn" aria-label={`Xóa ${t.title}`} data-tip="Xóa" onClick={() => remove(t)}><Trash2 size={14} /></button>}

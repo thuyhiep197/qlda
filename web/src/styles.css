@@ -1330,10 +1330,13 @@ h1 .help-inline, h2 .help-inline { display: inline-flex; vertical-align: -5px; m
 /* Ô chọn kiểu sắp xếp ở danh sách khách hàng, danh sách dự án */
 .cw-toolbar .sort-select { width: auto; max-width: 100%; }
 
-/* Màn hình Công việc */
+/* Phân hệ Công việc: bảng rộng hết màn hình */
+.page-tasks { max-width: none; }
 .table-tasks td { vertical-align: top; font-size: 13px; }
 .table-tasks th, .table-tasks td { padding-left: 7px; padding-right: 7px; }
 .table-tasks td.task-name { min-width: 170px; }
 .table-tasks .task-status { width: auto; font-size: 12px; padding: 3px 4px; }
 .table-tasks .lozenge { text-transform: none; font-size: 12px; }
 .table-tasks td.task-cust { min-width: 120px; }
+@media (min-width: 1600px) { .table-tasks td.task-person, .table-tasks td.task-prov { white-space: nowrap; } }
+@media (max-width: 1400px) { .table-tasks th { white-space: normal; } .table-tasks th, .table-tasks td { padding-left: 5px; padding-right: 5px; } }
