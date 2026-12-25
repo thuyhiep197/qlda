@@ -24,6 +24,7 @@ export interface FeatureGroup { key: string; label: string; subsystem: string; f
 export const SUBSYSTEMS = [
   { key: 'dashboard', label: 'Phân hệ Dashboard' },
   { key: 'customer', label: 'Phân hệ Khách hàng' },
+  { key: 'task', label: 'Phân hệ Công việc' },
   { key: 'project', label: 'Phân hệ Dự án' },
   { key: 'docs', label: 'Phân hệ Tài liệu nội bộ' },
   { key: 'admin', label: 'Phân hệ Quản trị' },
@@ -75,6 +76,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       { key: 'ctalk', label: 'Trao đổi', hint: 'Làm việc với khách hàng và thảo luận nội bộ', actions: ['view', 'create', 'delete'],
         actionHints: { view: 'Xem trao đổi, lịch gọi điện và cảnh báo lịch gọi', create: 'Thêm trao đổi; đặt, sửa, xác nhận lịch gọi',
           delete: 'Xóa trao đổi / lịch gọi của người khác (của mình luôn xóa được)' } },
+    ],
+  },
+  // ---- Phân hệ Công việc: gom việc của phân hệ Khách hàng về một màn; dữ liệu và thao tác theo ô Công việc (ctask) ----
+  {
+    key: 'task', label: 'Module Công việc', subsystem: 'task', features: [
+      { key: 'task_screen', label: 'Màn hình Công việc', hint: 'Mục Công việc trên thanh menu; cần có thêm Công việc – Xem của phân hệ Khách hàng. Giao, sửa, xóa việc theo ô Thêm, Sửa, Xóa của Công việc', actions: ['view'] },
     ],
   },
   // ---- Phân hệ Dự án ----

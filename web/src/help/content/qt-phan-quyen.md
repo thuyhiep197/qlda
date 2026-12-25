@@ -23,7 +23,7 @@ Quyết định **ai được thấy và làm gì** trong QLDA. Mở bằng menu
 2. **Danh sách nhóm** — mỗi nhóm ghi số người thuộc nhóm và số quyền.
 3. **Thanh thao tác của nhóm**: Sao chép quyền từ nhóm…, Đổi tên, Xóa nhóm, **Lưu thay đổi**.
 4. **Các cột hành động**: Xem, Thêm, Sửa, Xóa, Tải, Import, Xem tất cả, Tất cả.
-5. **Dòng phân hệ** — tiêu đề xanh của từng phân hệ (Dashboard, Khách hàng, Dự án, Tài liệu nội bộ, Quản trị).
+5. **Dòng phân hệ** — tiêu đề xanh của từng phân hệ (Dashboard, Khách hàng, Công việc, Dự án, Tài liệu nội bộ, Quản trị).
 
 ## Cách đọc ma trận quyền
 

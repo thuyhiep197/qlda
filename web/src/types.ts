@@ -563,8 +563,11 @@ export interface JourneyData {
 /** Công việc kinh doanh của khách hàng */
 export interface CustomerTask {
   id: number; customer_id: number; title: string; description: string | null; assignee_id: number | null; assignee_name: string | null;
-  due_date: string | null; status: StepStatus; created_by: number | null; created_by_name: string | null; created_at: string; done_at: string | null;
+  /** Ngày bắt đầu (nhập tay), hạn = ngày kết thúc */
+  start_date: string | null; due_date: string | null; status: StepStatus; created_by: number | null; created_by_name: string | null; created_at: string; done_at: string | null;
   customer_name?: string;
+  /** Tỉnh/thành phố của khách hàng (màn hình Công việc) */
+  province_name?: string | null;
   sales_project_id: number | null;
   sales_project_name: string | null;
 }

@@ -1,0 +1,64 @@
+---
+title: Màn hình Công việc
+section: customer
+module: Công việc
+order: 61
+summary: Mọi công việc của khách hàng gom về một bảng, mở ra là việc được giao cho bạn.
+routes: /tasks
+need: task_screen.view, ctask.view
+keywords: công việc của tôi, việc tôi giao, giao việc, ngày giao việc, ngày bắt đầu, ngày kết thúc, người giao việc
+---
+
+## Màn hình này dùng để làm gì
+
+Mục **Công việc** trên thanh bên gom công việc ở các khách hàng và dự án của khách hàng về một bảng. Việc thêm ở đây hay ở khối **Công việc** của khách hàng là một, sửa ở một nơi thì nơi kia đổi theo.
+
+- **Công việc của tôi** (mặc định): việc bạn là người thực hiện.
+- **Việc tôi giao**: việc bạn tạo và giao cho người khác.
+- **Tất cả công việc**: mọi việc của khách hàng, dự án bạn được xem.
+
+## Đọc bảng
+
+| Cột | Ý nghĩa |
+|---|---|
+| **Ngày giao việc** | Ngày tạo công việc |
+| **Tỉnh/thành phố**, **Tên khách hàng** | Lấy từ thông tin khách hàng của công việc |
+| **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng (nếu có); bấm tên để mở dự án / khách hàng đó |
+| **Trạng thái** | Chưa bắt đầu, Đang thực hiện, Hoàn thành |
+| **Ngày bắt đầu** | Ngày bắt đầu đã nhập khi giao việc |
+| **Ngày kết thúc** | Hạn của công việc; quá hạn thì tô đỏ |
+| **Người thực hiện** | Người được giao |
+| **Người giao việc** | Người tạo công việc |
+
+Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã hoàn thành nằm cuối bảng.
+
+## Thao tác
+
+:::perm ctask.create
+### Giao việc
+
+1. Bấm **Giao việc** ở góc trên bên phải.
+2. Nhập **Tên công việc**, chọn **Khách hàng**. Chọn **Dự án của khách hàng**, hoặc để **Việc chung của khách hàng**.
+3. Chọn **Người thực hiện**, **Ngày bắt đầu**, **Ngày kết thúc** (không bắt buộc).
+4. Bấm **Giao việc**. Người được giao nhận thông báo trên chuông.
+:::
+
+:::perm ctask.edit
+### Đổi trạng thái, sửa công việc
+
+- Chọn trạng thái mới ngay trên cột **Trạng thái**.
+- Bấm biểu tượng **bút chì** cuối dòng để sửa tên, người thực hiện, ngày bắt đầu, ngày kết thúc.
+:::
+
+:::perm ctask.create | ctask.delete
+### Xóa công việc
+
+Bấm biểu tượng **thùng rác** cuối dòng rồi xác nhận. Việc **do mình tạo** xóa được khi có quyền **Công việc – Thêm**; xóa việc của người khác cần quyền **Công việc – Xóa**.
+:::
+
+## Lưu ý
+
+- Mục **Công việc** chỉ hiện khi bạn có cả hai quyền **Màn hình Công việc – Xem** và **Công việc – Xem** (phân hệ Khách hàng).
+- Việc **chung** của khách hàng (không thuộc dự án) cần thêm quyền **Thông tin khách hàng – Xem**.
+- Việc của khách hàng, dự án đã lưu trữ không hiện ở đây.
+- Chỉ giao được cho người tham gia dự án của khách hàng và người được xem tất cả khách hàng.

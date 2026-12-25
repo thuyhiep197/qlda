@@ -115,7 +115,7 @@ test('images and links to other articles exist', () => {
 });
 
 test('every screen of the tool has a help article', () => {
-  const screens = ['/home', '/customers', '/customers/report', '/customers/1', '/customers/1/p/2', '/projects', '/issues', '/p/DEMO/info', '/p/DEMO/roadmap', '/p/DEMO/plan',
+  const screens = ['/home', '/customers', '/customers/report', '/customers/1', '/customers/1/p/2', '/tasks', '/projects', '/issues', '/p/DEMO/info', '/p/DEMO/roadmap', '/p/DEMO/plan',
     '/p/DEMO/board', '/p/DEMO/issues', '/p/DEMO/backlog', '/browse/DEMO-1', '/docs', '/profile', '/admin/users', '/admin/roles', '/admin/org',
     '/admin/geo', '/admin/products', '/admin/customer-statuses', '/admin/audit'];
   for (const s of screens) assert.ok(articleForRoute(articles, s), `màn hình ${s} chưa có bài hướng dẫn`);

@@ -17,7 +17,7 @@ Khối **Công việc** ở cột phải dùng để ghi các việc cần làm 
 
 ![Khối Công việc](/help/img/kh-cong-viec.webp)
 
-Mỗi việc hiện tên việc, người thực hiện, hạn; việc quá hạn tô đỏ kèm **Quá hạn N ngày**. Mặc định chỉ hiện việc chưa xong; bấm **Xem cả N việc đã xong** để hiện thêm.
+Mỗi việc hiện tên việc, người thực hiện, ngày bắt đầu, hạn; việc quá hạn tô đỏ kèm **Quá hạn N ngày**. Mặc định chỉ hiện việc chưa xong; bấm **Xem cả N việc đã xong** để hiện thêm.
 
 ## Thao tác
 
@@ -25,7 +25,7 @@ Mỗi việc hiện tên việc, người thực hiện, hạn; việc quá hạ
 ### Thêm việc
 
 1. Mở khối **Công việc**, gõ tên việc vào ô **+ Thêm việc…**.
-2. Chọn **Người thực hiện** và **Hạn** (không bắt buộc).
+2. Chọn **Người thực hiện**, **Ngày bắt đầu** và **Hạn** (không bắt buộc).
 3. Bấm **Thêm**. Người được giao nhận thông báo trên chuông.
 
 Chỉ giao được cho người tham gia dự án của khách hàng (Sale, AM, BA/PM, Dev, Tester, người thực hiện / phối hợp bước) và người được xem tất cả khách hàng.
@@ -46,5 +46,6 @@ Bấm biểu tượng **thùng rác** cuối dòng → xác nhận. Việc **do 
 
 ## Lưu ý
 
+- Xem việc của mọi khách hàng trong một bảng: mục **Công việc** trên thanh bên, xem [Màn hình Công việc](/help/kh-man-cong-viec).
 - Việc **chung** của khách hàng (không thuộc dự án) chỉ thấy và làm được ở màn khách hàng, cần thêm quyền **Thông tin khách hàng – Xem**.
 - Thêm, sửa, xóa chỉ làm được trên khách hàng / dự án bạn liên quan (hoặc mọi khách hàng nếu có quyền Xem tất cả).

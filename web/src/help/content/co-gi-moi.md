@@ -7,6 +7,11 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 25/12/2026 — Màn hình Công việc
+- Thanh bên có thêm mục **Công việc**: công việc ở mọi khách hàng, dự án của khách hàng trong một bảng, mở ra là việc giao cho bạn. Chuyển sang **Việc tôi giao** hoặc **Tất cả công việc** ở đầu bảng; giao, sửa, xóa việc ngay tại đây.
+- Công việc có thêm **Ngày bắt đầu**. Việc đã giao từ trước để trống ngày này.
+- Cần quyền mới **Màn hình Công việc – Xem** (phân hệ Công việc) cùng quyền **Công việc – Xem**; quản trị cấp ở màn Phân quyền. Xem [Màn hình Công việc](/help/kh-man-cong-viec).
+
 ## 25/12/2026 — Sắp xếp khách hàng theo Cập nhật gần nhất
 - Ô **Sắp xếp** của danh sách khách hàng có thêm **Cập nhật gần nhất**: khách hàng có trao đổi mới ghi gần nhất lên đầu. Cần quyền **Trao đổi – Xem**. Xem [Không gian Khách hàng](/help/kh-tong-quan).
 

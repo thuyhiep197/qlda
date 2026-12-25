@@ -24,6 +24,7 @@ export const refreshCustomer = (customerId: number) => Promise.all([
   queryClient.invalidateQueries({ queryKey: ['customer', String(customerId)] }),
   queryClient.invalidateQueries({ queryKey: ['step'] }),
   queryClient.invalidateQueries({ queryKey: ['customers'] }),
+  queryClient.invalidateQueries({ queryKey: ['tasks'] }),
 ]);
 
 /** Cột giữa: hành trình bán hàng của một dự án của khách hàng theo quy trình I–IV. Bấm một bước để xem Trao đổi và Tài liệu của bước ở cột phải. */

@@ -118,10 +118,13 @@ export function cleanTask(b: any) {
   if (!title) throw badRequest('Tên công việc không được để trống');
   const due = text(b.due_date, 10);
   if (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due)))) throw badRequest('Hạn hoàn thành không hợp lệ');
+  const start = text(b.start_date, 10);
+  if (start && !isDate(start)) throw badRequest('Ngày bắt đầu không hợp lệ');
+  if (start && due && start > due) throw badRequest('Ngày kết thúc không được trước ngày bắt đầu');
   const assignee_id = optId(b.assignee_id);
   if (Number.isNaN(assignee_id)) throw badRequest('Người thực hiện không hợp lệ');
   return {
-    title, description: longText(b.description, 4000), assignee_id, due_date: due,
+    title, description: longText(b.description, 4000), assignee_id, start_date: start, due_date: due,
     status: oneOf(b.status, TASK_STATUSES, 'Trạng thái', 'todo')!,
   };
 }

@@ -143,7 +143,7 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
   const { data: users } = useUsersBasic();
   const canAdd = can('ctask.create'), canEdit = can('ctask.edit'), canDeleteAll = can('ctask.delete');
   const [showDone, setShowDone] = useState(false);
-  const [d, setD] = useState({ title: '', assignee_id: '', due_date: '' });
+  const [d, setD] = useState({ title: '', assignee_id: '', start_date: '', due_date: '' });
   const now = today();
   const open = tasks.filter((t) => t.status !== 'done');
   const list = showDone ? tasks : open;
@@ -151,8 +151,8 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
   const add = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await api.post(`/customers/${customerId}/tasks`, { ...d, assignee_id: d.assignee_id || null, due_date: d.due_date || null, sales_project_id: projectId ?? null });
-      setD({ title: '', assignee_id: d.assignee_id, due_date: '' });
+      await api.post(`/customers/${customerId}/tasks`, { ...d, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null, sales_project_id: projectId ?? null });
+      setD({ title: '', assignee_id: d.assignee_id, start_date: '', due_date: '' });
       await refreshCustomer(customerId);
     } catch (err) { toastError(err); }
   };
@@ -170,14 +170,17 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
         <form className="stack-sm mb" onSubmit={add}>
           <input required placeholder={projectId ? '+ Thêm việc của dự án, VD: Gửi báo giá…' : '+ Thêm việc chung của khách hàng…'} value={d.title}
             onChange={(e) => setD({ ...d, title: e.target.value })} aria-label="Tên công việc" />
-          {d.title && <div className="row gap-sm">
-            <SearchSelect className="grow" value={d.assignee_id} onChange={(e) => setD({ ...d, assignee_id: e.target.value })} aria-label="Người thực hiện">
+          {d.title && <>
+            <SearchSelect value={d.assignee_id} onChange={(e) => setD({ ...d, assignee_id: e.target.value })} aria-label="Người thực hiện">
               <option value="">Người thực hiện…</option>
               {users?.filter((u) => members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </SearchSelect>
-            <input type="date" value={d.due_date} onChange={(e) => setD({ ...d, due_date: e.target.value })} aria-label="Hạn" />
-            <button className="btn btn-primary btn-sm">Thêm</button>
-          </div>}
+            <div className="form-grid">
+              <label className="field"><span>Ngày bắt đầu</span><input type="date" value={d.start_date} onChange={(e) => setD({ ...d, start_date: e.target.value })} /></label>
+              <label className="field"><span>Hạn</span><input type="date" min={d.start_date || undefined} value={d.due_date} onChange={(e) => setD({ ...d, due_date: e.target.value })} /></label>
+            </div>
+            <div className="row"><div className="spacer" /><button className="btn btn-primary btn-sm">Thêm</button></div>
+          </>}
         </form>
       )}
       {!list.length ? <p className="muted small">{tasks.length ? 'Không còn việc chưa xong' : 'Chưa có công việc'}</p> : list.map((t) => {
@@ -188,6 +191,7 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="j-title">{t.title}</div>
               <div className="small muted">{showProject && t.sales_project_name && <span className="unit-chip">{t.sales_project_name}</span>} {t.assignee_name ?? 'Chưa giao'}
+                {t.start_date && <> · Bắt đầu {fmtDate(t.start_date)}</>}
                 {t.due_date && <> · <span className={late ? 'overdue strong' : ''}>{fmtDate(t.due_date)}{late ? ` · Quá hạn ${late} ngày` : ''}</span></>}
                 {t.status === 'doing' && <> · {TASK_STATUS.doing}</>}</div>
             </div>

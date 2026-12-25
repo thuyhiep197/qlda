@@ -56,7 +56,10 @@ test('names compare case-insensitively including Vietnamese letters', () => {
 test('sales task needs a title; status, due date and assignee are checked', () => {
   assert.throws(() => cleanTask({ title: ' ' }), /Tên công việc/);
   assert.deepEqual(cleanTask({ title: 'Gửi báo giá', assignee_id: '3', due_date: '2026-10-20' }),
-    { title: 'Gửi báo giá', description: null, assignee_id: 3, due_date: '2026-10-20', status: 'todo' });
+    { title: 'Gửi báo giá', description: null, assignee_id: 3, start_date: null, due_date: '2026-10-20', status: 'todo' });
+  assert.equal(cleanTask({ title: 'x', start_date: '2026-10-20', due_date: '2026-10-20' }).start_date, '2026-10-20');
+  assert.throws(() => cleanTask({ title: 'x', start_date: '20/10/2026' }), /Ngày bắt đầu/);
+  assert.throws(() => cleanTask({ title: 'x', start_date: '2026-10-21', due_date: '2026-10-20' }), /Ngày kết thúc/);
   assert.throws(() => cleanTask({ title: 'x', due_date: '20/10/2026' }), /Hạn hoàn thành/);
   assert.throws(() => cleanTask({ title: 'x', status: 'xong' }), /Trạng thái/);
   assert.throws(() => cleanTask({ title: 'x', assignee_id: 'abc' }), /Người thực hiện/);

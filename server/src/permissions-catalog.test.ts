@@ -20,7 +20,7 @@ test('every module belongs to a subsystem and permission codes are unique', () =
   const viewAll = FEATURE_GROUPS.flatMap((g) => g.features).filter((f) => f.actions.includes('view_all')).map((f) => f.key);
   assert.deepEqual(viewAll, ['customer', 'project', 'document']);
   // Phân hệ Dashboard đứng đầu
-  assert.deepEqual(SUBSYSTEMS.map((s) => s.key), ['dashboard', 'customer', 'project', 'docs', 'admin']);
+  assert.deepEqual(SUBSYSTEMS.map((s) => s.key), ['dashboard', 'customer', 'task', 'project', 'docs', 'admin']);
 });
 
 test('archiving takes the place of deleting customers and customer projects', () => {
@@ -47,6 +47,7 @@ test('a subsystem shows only with a view cell (Xem / Xem tất cả) of one of i
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.dashboard, ['dashboard.view']);
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.docs, ['document.view', 'document.view_all']);
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.customer, ['customer.view', 'customer.view_all', 'sales_project.view', 'journey.view', 'ctask.view', 'cfile.view', 'ctalk.view']);
+  assert.deepEqual(SUBSYSTEM_VIEW_CELLS.task, ['task_screen.view']);
   // Quản trị: khớp adminTabs ở giao diện (Người dùng, Phân quyền, các danh mục)
   assert.deepEqual(SUBSYSTEM_VIEW_CELLS.admin, ['user.view', 'role.view', 'department.view', 'geo.view', 'cstatus.view', 'product.view', 'staff.view']);
   for (const cells of Object.values(SUBSYSTEM_VIEW_CELLS)) for (const p of cells) assert.match(p, /.view(_all)?$/);

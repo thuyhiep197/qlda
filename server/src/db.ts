@@ -840,6 +840,8 @@ const migrations: (string | (() => void))[] = [
    );
    CREATE INDEX idx_sales_project_products_product ON sales_project_products(product_id);
    INSERT INTO sales_project_products(sales_project_id, product_id) SELECT id, product_id FROM sales_projects WHERE product_id IS NOT NULL;`,
+  // v36: ngày bắt đầu của công việc khách hàng (nhập tay); việc cũ để trống.
+  'ALTER TABLE customer_tasks ADD COLUMN start_date TEXT;',
 ];
 
 function migrateV26() {

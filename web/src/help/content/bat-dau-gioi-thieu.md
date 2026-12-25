@@ -22,7 +22,7 @@ Nhập sai mật khẩu 5 lần liên tiếp, tài khoản sẽ bị khóa; khi 
 
 ![Bố cục màn hình QLDA](/help/img/bat-dau-gioi-thieu.webp)
 
-1. **Thanh bên** — các phân hệ: Dashboard, Khách hàng, Dự án, Tài liệu, Quản trị. Bạn chỉ thấy phân hệ mình được cấp quyền xem. Bấm nút ở đầu thanh bên để thu gọn (chỉ còn biểu tượng) hoặc mở rộng; kéo mép phải thanh bên để co giãn độ rộng. Lựa chọn được nhớ trên máy bạn đang dùng.
+1. **Thanh bên** — các phân hệ: Dashboard, Khách hàng, Công việc, Dự án, Tài liệu, Quản trị. Bạn chỉ thấy phân hệ mình được cấp quyền xem. Bấm nút ở đầu thanh bên để thu gọn (chỉ còn biểu tượng) hoặc mở rộng; kéo mép phải thanh bên để co giãn độ rộng. Lựa chọn được nhớ trên máy bạn đang dùng.
 2. **Tìm kiếm nhanh** — tìm khách hàng, dự án, issue, bước hành trình, tài liệu. Xem [Tìm kiếm nhanh](/help/tim-kiem).
 3. **Nút Hướng dẫn sử dụng** — hướng dẫn của màn hình đang mở, Trung tâm hướng dẫn, Bắt đầu nhanh, Có gì mới, Quyền của tôi và xem lại hướng dẫn nhanh. Chấm đỏ trên biểu tượng nghĩa là mục **Có gì mới** có cập nhật bạn chưa đọc.
 4. **Chuông thông báo** — báo khi có người nhắc tên, giao việc, bình luận… Xem [Thông báo](/help/thong-bao).

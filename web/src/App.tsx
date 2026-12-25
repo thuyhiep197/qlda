@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { applyTheme } from './theme';
-import { hasPerm, hasSubsystem, useMe } from './hooks';
+import { canSeeTasks, hasPerm, hasSubsystem, useMe } from './hooks';
 import { Empty, Spinner, Toaster, TooltipLayer, UpdateBanner } from './components/ui';
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -25,6 +25,7 @@ import AdminProducts from './pages/AdminProducts';
 import AdminCustomerStatuses from './pages/AdminCustomerStatuses';
 import AdminOrg from './pages/AdminOrg';
 import ProjectShell from './pages/ProjectShell';
+import Tasks from './pages/Tasks';
 import Docs from './pages/Docs';
 import AdminLayout from './pages/AdminLayout';
 import Profile from './pages/Profile';
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="settings" element={null} />
           </Route>}
           </Route>
+          {canSeeTasks(me) && <Route path="tasks" element={<Tasks />} />}
           {hasSubsystem(me, 'docs') && <Route path="docs" element={<Docs />} />}
           {hasSubsystem(me, 'project') && <Route path="browse/:issueKey" element={<IssuePage />} />}
           <Route path="profile" element={<Profile />} />
