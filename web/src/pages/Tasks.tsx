@@ -6,7 +6,7 @@ import { api } from '../api';
 import { hasPerm, useMe, useUsersBasic } from '../hooks';
 import type { CustomerTask } from '../types';
 import { overdueDays } from '../customer-filter';
-import { filterTasks, NO_TASK_FILTER, TASK_DATES, TASK_PERIODS, type TaskFilter } from '../task-filter';
+import { filterTasks, NO_TASK_FILTER, shortDescription, TASK_DATES, TASK_PERIODS, type TaskFilter } from '../task-filter';
 import { fmtDate, today } from '../util';
 import { Empty, Modal, Spinner, toast, toastError } from '../components/ui';
 import { SearchSelect } from '../components/SearchSelect';
@@ -81,6 +81,7 @@ export default function Tasks() {
             <thead><tr><th>Ngày giao việc</th><th>Tỉnh/thành phố</th><th>Tên khách hàng</th><th>Tên công việc</th><th>Trạng thái</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th><th>Người thực hiện</th><th>Người giao việc</th>{(canEdit || canDeleteAll || canAdd) && <th />}</tr></thead>
             <tbody>{shown.map((t) => {
               const late = overdueDays(t.due_date, t.status, now);
+              const desc = shortDescription(t.description);
               return (
                 <tr key={t.id} className={late ? 'j-late' : ''}>
                   <td className="nowrap">{fmtDate(t.created_at)}</td>
@@ -89,6 +90,7 @@ export default function Tasks() {
                   <td className="task-name">
                     <Link to={`/tasks/${t.id}`}><b>{t.title}</b></Link>
                     {t.sales_project_name && <div className="muted small">{t.sales_project_name}</div>}
+                    {desc.text && <div className="muted small task-desc">{desc.text}{desc.cut && <> <Link to={`/tasks/${t.id}`}>Chi tiết</Link></>}</div>}
                   </td>
                   <td>{canEdit
                     ? <select className="task-status" value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label={`Trạng thái: ${t.title}`}>
@@ -121,7 +123,7 @@ export function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () 
   const { data: customers } = useQuery<Target[]>({ queryKey: ['tasks', 'targets'], queryFn: () => api.get('/tasks/targets'), enabled: !task });
   const { data: users } = useUsersBasic();
   const [d, setD] = useState({
-    customer_id: String(task?.customer_id ?? ''), sales_project_id: String(task?.sales_project_id ?? ''), title: task?.title ?? '', status: task?.status ?? 'todo',
+    customer_id: String(task?.customer_id ?? ''), sales_project_id: String(task?.sales_project_id ?? ''), title: task?.title ?? '', description: task?.description ?? '', status: task?.status ?? 'todo',
     assignee_id: String(task?.assignee_id ?? ''), start_date: task?.start_date ?? '', due_date: task?.due_date ?? '',
   });
   const [busy, setBusy] = useState(false);
@@ -139,7 +141,7 @@ export function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () 
     if (d.start_date && d.due_date && d.start_date > d.due_date) { toastError('Ngày kết thúc không được trước ngày bắt đầu'); return; }
     setBusy(true);
     try {
-      const body = { title: d.title, status: d.status, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null };
+      const body = { title: d.title, description: d.description, status: d.status, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null };
       if (task) await api.patch(`/tasks/${task.id}`, body);
       else await api.post('/tasks', { ...body, customer_id: Number(d.customer_id), sales_project_id: d.sales_project_id || null });
       toast(task ? 'Đã lưu công việc' : 'Đã giao việc');
@@ -156,6 +158,7 @@ export function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () 
     </>}>
       <form id="task-form" className="stack" onSubmit={submit}>
         <label className="field"><span>Tên công việc *</span><input required maxLength={300} autoFocus value={d.title} onChange={set('title')} /></label>
+        <label className="field"><span>Mô tả</span><textarea rows={4} maxLength={4000} value={d.description} onChange={set('description')} placeholder="Nhấn Enter để xuống dòng, trình bày từng ý" /></label>
         {task ? <div className="field"><span>Khách hàng / Dự án</span><div>{task.customer_name}{task.sales_project_name && ` › ${task.sales_project_name}`}</div></div> : (
           <div className="form-grid">
             <label className="field"><span>Khách hàng *</span>

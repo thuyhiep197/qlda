@@ -62,7 +62,8 @@ export default function TaskDetail() {
             ['Người thực hiện', t.assignee_name ?? <span className="muted">Chưa giao</span>],
             ['Người giao việc', t.created_by_name],
           ]} />
-          {t.description && <div className="mt" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{t.description}</div>}
+          {t.description && <div className="prop-label mt">Mô tả</div>}
+          {t.description && <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{t.description}</div>}
         </Block>
         <Talk customerId={t.customer_id} taskId={t.id} activities={t.activities} target={{}} empty="Chưa có trao đổi về công việc này" canAdd users={users ?? []} mentionIds={t.mention_ids} />
       </div>

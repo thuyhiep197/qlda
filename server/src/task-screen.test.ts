@@ -93,9 +93,10 @@ test('Thêm: only customers and projects I take part in, any with Xem tất cả
   assert.equal((await api(worker, '/tasks', 'POST', { title: 'x', customer_id: a, sales_project_id: pa })).status, 403);
   assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', customer_id: b })).status, 400);
   assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', customer_id: a, sales_project_id: pa, assignee_id: noCell + 1000 })).status, 400);
-  const made = await api(lead, '/tasks', 'POST', { title: 'mới', customer_id: a, sales_project_id: pa, assignee_id: worker, start_date: '2026-05-01', due_date: '2026-05-10' });
+  const made = await api(lead, '/tasks', 'POST', { title: 'mới', description: '- Ý một\n- Ý hai', customer_id: a, sales_project_id: pa, assignee_id: worker, start_date: '2026-05-01', due_date: '2026-05-10' });
   assert.equal(made.status, 201);
   assert.equal((await api(lead, `/tasks/${made.body.id}`, 'PATCH', { status: 'doing' })).status, 200);
+  assert.equal((await api(lead, '/tasks?scope=assigned')).body.find((t: any) => t.id === made.body.id).description, '- Ý một\n- Ý hai', 'line breaks kept, also after changing the status');
   assert.deepEqual({ ...get<any>('SELECT start_date, due_date, status, created_by FROM customer_tasks WHERE id = ?', made.body.id) }, { start_date: '2026-05-01', due_date: '2026-05-10', status: 'doing', created_by: lead });
   assert.equal((await api(lead, `/tasks/${made.body.id}`, 'PATCH', { start_date: '2026-06-01' })).status, 400);
   // Việc mình tạo: xóa được khi có ô Thêm

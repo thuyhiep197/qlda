@@ -23,7 +23,7 @@ Mục **Công việc** trên thanh bên gom công việc ở các khách hàng v
 |---|---|
 | **Ngày giao việc** | Ngày tạo công việc |
 | **Tỉnh/thành phố**, **Tên khách hàng** | Lấy từ thông tin khách hàng của công việc |
-| **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng (nếu có); bấm tên để mở chi tiết công việc |
+| **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng và mô tả (nếu có); mô tả dài quá 200 ký tự thì bấm **Chi tiết** để xem hết. Bấm tên để mở chi tiết công việc |
 | **Trạng thái** | Chưa bắt đầu, Đang thực hiện, Hoàn thành |
 | **Ngày bắt đầu** | Ngày bắt đầu đã nhập khi giao việc |
 | **Ngày kết thúc** | Hạn của công việc; việc chưa xong mà quá hạn thì cả dòng tô đỏ, kèm nhãn **Quá hạn … ngày** |
@@ -56,14 +56,15 @@ Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã ho
 1. Bấm **Giao việc** ở góc trên bên phải.
 2. Nhập **Tên công việc**, chọn **Khách hàng** bạn đang tham gia (có **Xem tất cả** thì chọn được mọi khách hàng). Chọn **Dự án của khách hàng**, hoặc để **Việc chung của khách hàng**.
 3. Chọn **Người thực hiện**, **Ngày bắt đầu**, **Ngày kết thúc** (không bắt buộc).
-4. Bấm **Giao việc**. Người được giao nhận thông báo trên chuông.
+4. Nhập **Mô tả** nếu cần, nhấn **Enter** để xuống dòng, trình bày từng ý.
+5. Bấm **Giao việc**. Người được giao nhận thông báo trên chuông.
 :::
 
 :::perm task_screen.edit
 ### Đổi trạng thái, sửa công việc
 
 - Chọn trạng thái mới ngay trên cột **Trạng thái**.
-- Bấm biểu tượng **bút chì** cuối dòng để sửa tên, người thực hiện, ngày bắt đầu, ngày kết thúc.
+- Bấm biểu tượng **bút chì** cuối dòng để sửa tên, mô tả, người thực hiện, ngày bắt đầu, ngày kết thúc.
 :::
 
 :::perm task_screen.create | task_screen.delete

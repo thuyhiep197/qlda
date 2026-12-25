@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterTasks, NO_TASK_FILTER, periodRange, type TaskFilter } from './task-filter';
+import { filterTasks, NO_TASK_FILTER, periodRange, shortDescription, type TaskFilter } from './task-filter';
 
 const today = '2026-12-25'; // Thứ Sáu
 const at = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).toISOString();
@@ -43,4 +43,11 @@ test('status filter; overdue = unfinished and past the end date; combines with t
   assert.deepEqual(ids({ status: 'todo' }), [1, 4]);
   assert.deepEqual(ids({ status: 'overdue' }), [1]);
   assert.deepEqual(ids({ status: 'todo', period: 'month' }), [1]);
+});
+
+test('list shows the description on one line, at most 200 characters', () => {
+  assert.deepEqual(shortDescription(null), { text: '', cut: false });
+  assert.deepEqual(shortDescription('- Ý một\n- Ý hai\n'), { text: '- Ý một - Ý hai', cut: false });
+  assert.deepEqual(shortDescription('ệ'.repeat(200)), { text: 'ệ'.repeat(200), cut: false });
+  assert.deepEqual(shortDescription('ệ'.repeat(201)), { text: `${'ệ'.repeat(200)}…`, cut: true });
 });

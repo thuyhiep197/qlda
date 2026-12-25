@@ -29,6 +29,13 @@ export function periodRange(f: Pick<TaskFilter, 'period' | 'from' | 'to'>, today
   return f.period === 'custom' ? [f.from, f.to] : ['', ''];
 }
 
+/** Mô tả rút gọn ở danh sách: một dòng liền, tối đa 200 ký tự; cut = còn nội dung, phải mở chi tiết để xem hết */
+export const DESCRIPTION_MAX = 200;
+export function shortDescription(text: string | null | undefined): { text: string; cut: boolean } {
+  const chars = [...(text ?? '').replace(/\s+/g, ' ').trim()];
+  return chars.length > DESCRIPTION_MAX ? { text: `${chars.slice(0, DESCRIPTION_MAX).join('').trimEnd()}…`, cut: true } : { text: chars.join(''), cut: false };
+}
+
 /** Đang lọc thời gian thì việc để trống ngày của tiêu chí đang chọn không hiện */
 export function filterTasks<T extends Pick<CustomerTask, 'due_date' | 'start_date' | 'created_at' | 'status'>>(tasks: T[], f: TaskFilter, today: string): T[] {
   const [from, to] = periodRange(f, today);

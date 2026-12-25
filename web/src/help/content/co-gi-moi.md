@@ -10,6 +10,9 @@ Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử d
 ## 25/12/2026 — Chi tiết công việc và trao đổi
 - Ở màn **Công việc**, bấm tên công việc để mở chi tiết và nhập **Trao đổi** ngay trong công việc. Trao đổi hiện cả ở khách hàng / dự án chứa công việc đó. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
 
+## 25/12/2026 — Mô tả công việc
+- Khi giao việc, sửa việc ở màn **Công việc** nhập được **Mô tả** nhiều dòng. Danh sách hiện 200 ký tự đầu dưới tên việc, bấm **Chi tiết** để xem hết. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
+
 ## 25/12/2026 — Lọc công việc, cảnh báo quá hạn
 - Màn **Công việc** lọc được theo thời gian (ngày kết thúc, ngày bắt đầu hoặc ngày giao việc) và theo trạng thái, kể cả **Quá hạn**. Việc quá hạn tô đỏ cả dòng, kèm số ngày. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
 
