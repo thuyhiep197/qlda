@@ -185,7 +185,7 @@ r.get('/:id', (req, res) => {
   // ?archived=1 kèm dự án đã lưu trữ
   c.sales_projects = salesProjectsOf([c.id], { user: req.user, archived: req.query.archived === '1' });
   // Trao đổi chung của khách hàng (không thuộc dự án / bước nào)
-  c.activities = !perms.has('ctalk.view') ? [] : all(`SELECT a.*, u.full_name AS user_name FROM customer_activities a LEFT JOIN users u ON u.id = a.user_id
+  c.activities = !perms.has('ctalk.view') ? [] : all(`SELECT a.*, u.full_name AS user_name, t.title AS task_title FROM customer_activities a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN customer_tasks t ON t.id = a.task_id
     WHERE a.customer_id = ? AND a.sales_project_id IS NULL AND a.step_id IS NULL ORDER BY a.created_at, a.id`, c.id);
   // Dự án của khách hàng kèm tiến độ; công việc chỉ hiện ở dự án người xem là thành viên
   const access = accessibleProjectIds(req.user);

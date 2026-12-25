@@ -7,15 +7,21 @@
  */
 import { all, get, now, run } from './db.ts';
 import { canSeeCustomer, canSeeSalesProject, mentionableIds, visibleCustomersSql, visibleSalesProjectsSql } from './customer-access.ts';
-import { activeUsersWith, userPermissions, type Permission } from './permissions.ts';
+import { activeUsersWith, hasSubsystem, userPermissions, type Permission } from './permissions.ts';
 
 export type NotificationType = 'mention' | 'assigned' | 'comment' | 'status' | 'flag' | 'ping';
 
 // ---------------------------------------------------------------------------
 // Thông báo chỉ đến / chỉ hiện với người có quyền Xem của chức năng sinh ra thông báo
 // ---------------------------------------------------------------------------
-/** Link thông báo mở phân hệ Công việc — cho người được giao việc mà không xem được Công việc ở phân hệ Khách hàng */
+/** Link thông báo mở danh sách của phân hệ Công việc (thông báo cũ); thông báo mới mở chi tiết công việc: task:<id> */
 export const TASK_SCREEN_LINK = 'work';
+const isTaskLink = (link: string | null) => !!link?.startsWith('task:');
+/** Mở được chi tiết công việc ở phân hệ Công việc: được giao, mình giao, hoặc Xem tất cả */
+const canOpenTask = (u: { id: number; is_admin: number }, t: { assignee_id: number | null; created_by: number | null }) => {
+  const perms = userPermissions(u);
+  return hasSubsystem(perms, 'task') && (perms.has('task_screen.view_all') || t.assignee_id === u.id || t.created_by === u.id);
+};
 /**
  * Thông báo của khách hàng theo link (phần cần mở; "x:%" = bắt đầu bằng "x:") → các ô quyền Xem cần có.
  * Mục của dự án (step:<id bước>, call:/tasks:/info:<id dự án>) theo ô quyền của module, không cần Thông tin khách hàng – Xem;
@@ -40,7 +46,7 @@ const linkMatches = (pattern: string, link: string | null) => (pattern.endsWith(
 
 /** Người có tập quyền perms được nhận / xem thông báo khách hàng (link, type) không */
 export function canSeeCustomerNotice(perms: Set<Permission>, link: string | null, type: string) {
-  const need = [...(CUSTOMER_NOTICE_PERMS.find(([p]) => linkMatches(p, link))?.[1] ?? []), ...(type === 'mention' ? MENTION_PERMS : [])];
+  const need = [...(CUSTOMER_NOTICE_PERMS.find(([p]) => linkMatches(p, link))?.[1] ?? []), ...(type === 'mention' && !isTaskLink(link) ? MENTION_PERMS : [])];
   return need.every((p) => perms.has(p));
 }
 
@@ -48,7 +54,7 @@ export function canSeeCustomerNotice(perms: Set<Permission>, link: string | null
 export function customerNoticeSql(perms: Set<Permission>) {
   const has = (ps: Permission[]) => ps.every((p) => perms.has(p));
   const hidden = CUSTOMER_NOTICE_PERMS.filter(([, ps]) => !has(ps)).map(([p]) => (p.endsWith('%') ? `n.link LIKE '${p}'` : `n.link = '${p}'`));
-  if (!has(MENTION_PERMS)) hidden.push("n.type = 'mention'");
+  if (!has(MENTION_PERMS)) hidden.push("(n.type = 'mention' AND COALESCE(n.link, '') NOT LIKE 'task:%')");
   return hidden.length ? `NOT (${hidden.map((h) => `COALESCE(${h}, 0)`).join(' OR ')})` : '1=1';
 }
 
@@ -63,6 +69,10 @@ export function noticeProjectId(link: string | null): number | null {
 /** Người dùng được xem phần thông báo trỏ tới: mục của dự án → dự án trong phạm vi; mục chung → được xem thông tin khách hàng */
 function inNoticeScope(u: { id: number; is_admin: number }, customerId: number, link: string | null) {
   if (link === TASK_SCREEN_LINK) return true; // danh sách ở phân hệ Công việc tự lọc việc của mình
+  if (isTaskLink(link)) {
+    const t = get<{ assignee_id: number | null; created_by: number | null }>('SELECT assignee_id, created_by FROM customer_tasks WHERE id = ?', Number(link!.slice(5)));
+    return !!t && canOpenTask(u, t);
+  }
   const spId = noticeProjectId(link);
   return spId ? canSeeSalesProject(u, spId) : canSeeCustomer(u, customerId);
 }
@@ -81,8 +91,11 @@ export function customerNoticeScopeSql(user: { id: number; is_admin: number }, p
   const sp = inline(visibleSalesProjectsSql(user));
   const c = inline(visibleCustomersSql(user));
   const general = perms.has('customer.view') ? `EXISTS (SELECT 1 FROM customers c WHERE c.id = n.customer_id AND ${c})` : '0=1';
+  // Chi tiết công việc: xét như canOpenTask
+  const task = !hasSubsystem(perms, 'task') ? '0=1' : `EXISTS (SELECT 1 FROM customer_tasks t WHERE t.id = CAST(substr(n.link, 6) AS INTEGER)${
+    perms.has('task_screen.view_all') ? '' : ` AND (t.assignee_id = ${Number(user.id)} OR t.created_by = ${Number(user.id)})`})`;
   // Bước đã bị bỏ (không còn dự án) → xét như mục chung, khớp lúc gửi
-  return `(CASE WHEN n.link = '${TASK_SCREEN_LINK}' THEN 1 WHEN ${NOTICE_PROJECT_SQL} IS NOT NULL THEN EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = ${NOTICE_PROJECT_SQL} AND ${sp}) ELSE ${general} END)`;
+  return `(CASE WHEN n.link = '${TASK_SCREEN_LINK}' THEN 1 WHEN n.link LIKE 'task:%' THEN ${task} WHEN ${NOTICE_PROJECT_SQL} IS NOT NULL THEN EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = ${NOTICE_PROJECT_SQL} AND ${sp}) ELSE ${general} END)`;
 }
 
 const activeUser = (id: number) => get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE id = ? AND is_active = 1', id);
@@ -180,13 +193,29 @@ export function notifyCustomer(userIds: Iterable<number | null | undefined>, act
   }
 }
 
-/** Báo được giao việc: mở khách hàng / dự án chứa việc (tasks:<id dự án>, tasks); không xem được phần đó thì mở phân hệ Công việc */
-export function notifyTask(assigneeId: number, actorId: number, customerId: number, salesProjectId: number | null, text: string) {
+/** Báo được giao việc: mở khách hàng / dự án chứa việc (tasks:<id dự án>, tasks); không xem được phần đó thì mở chi tiết ở phân hệ Công việc */
+export function notifyTask(assigneeId: number, actorId: number, t: { id: number; customer_id: number; sales_project_id: number | null }, text: string) {
   const u = activeUser(assigneeId);
   if (!u) return;
-  const link = salesProjectId ? `tasks:${salesProjectId}` : 'tasks';
-  const opens = inNoticeScope(u, customerId, link) && canSeeCustomerNotice(userPermissions(u), link, 'assigned');
-  notifyCustomer([assigneeId], actorId, customerId, 'assigned', opens ? link : TASK_SCREEN_LINK, text);
+  const link = t.sales_project_id ? `tasks:${t.sales_project_id}` : 'tasks';
+  const opens = inNoticeScope(u, t.customer_id, link) && canSeeCustomerNotice(userPermissions(u), link, 'assigned');
+  notifyCustomer([assigneeId], actorId, t.customer_id, 'assigned', opens ? link : `task:${t.id}`, text);
+}
+
+type TaskRef = { id: number; customer_id: number; sales_project_id: number | null; assignee_id: number | null; created_by: number | null };
+/** Người được nhắc (@) trong trao đổi của công việc: người thực hiện, người giao, người xem tất cả công việc, và người được nhắc ở Trao đổi của khách hàng / dự án chứa việc */
+export function taskMentionIds(t: TaskRef): number[] {
+  const own = [t.assignee_id, t.created_by].filter((id): id is number => !!id).filter((id) => { const u = activeUser(id); return !!u && canOpenTask(u, t); });
+  return [...new Set([...own, ...activeUsersWith(['task_screen.view_all']), ...mentionableIds(t.customer_id, t.sales_project_id)])];
+}
+/** Báo người được nhắc trong trao đổi của công việc: mở chi tiết công việc; không mở được thì mở Trao đổi của khách hàng / dự án */
+export function notifyTaskMentions(t: TaskRef, actorId: number, content: string) {
+  const allowed = new Set(taskMentionIds(t));
+  for (const username of new Set([...content.matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()))) {
+    const u = get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE username = ? AND is_active = 1', username);
+    if (!u || !allowed.has(u.id)) continue;
+    notifyCustomer([u.id], actorId, t.customer_id, 'mention', canOpenTask(u, t) ? `task:${t.id}` : t.sales_project_id ? `info:${t.sales_project_id}` : 'info', content);
+  }
 }
 
 /** Nội dung mới có @nhắc: người được nhắc (chưa có trong nội dung cũ) nhận thông báo và tự theo dõi. */

@@ -842,6 +842,9 @@ const migrations: (string | (() => void))[] = [
    INSERT INTO sales_project_products(sales_project_id, product_id) SELECT id, product_id FROM sales_projects WHERE product_id IS NOT NULL;`,
   // v36: ngày bắt đầu của công việc khách hàng (nhập tay); việc cũ để trống.
   'ALTER TABLE customer_tasks ADD COLUMN start_date TEXT;',
+  // v37: trao đổi ghi trong một công việc — vẫn là trao đổi của khách hàng / dự án chứa việc; xóa công việc thì trao đổi còn ở đó.
+  `ALTER TABLE customer_activities ADD COLUMN task_id INTEGER REFERENCES customer_tasks(id) ON DELETE SET NULL;
+   CREATE INDEX idx_customer_activities_task ON customer_activities(task_id);`,
 ];
 
 function migrateV26() {

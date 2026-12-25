@@ -26,6 +26,7 @@ import AdminCustomerStatuses from './pages/AdminCustomerStatuses';
 import AdminOrg from './pages/AdminOrg';
 import ProjectShell from './pages/ProjectShell';
 import Tasks from './pages/Tasks';
+import TaskDetail from './pages/TaskDetail';
 import Docs from './pages/Docs';
 import AdminLayout from './pages/AdminLayout';
 import Profile from './pages/Profile';
@@ -74,6 +75,7 @@ export default function App() {
           </Route>}
           </Route>
           {hasSubsystem(me, 'task') && <Route path="tasks" element={<Tasks />} />}
+          {hasSubsystem(me, 'task') && <Route path="tasks/:id" element={<TaskDetail />} />}
           {hasSubsystem(me, 'docs') && <Route path="docs" element={<Docs />} />}
           {hasSubsystem(me, 'project') && <Route path="browse/:issueKey" element={<IssuePage />} />}
           <Route path="profile" element={<Profile />} />

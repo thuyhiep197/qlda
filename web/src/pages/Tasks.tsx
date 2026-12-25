@@ -19,7 +19,7 @@ const SCOPES: [Scope, string, string][] = [
   ['assigned', 'Việc tôi giao', 'Bạn chưa giao công việc nào cho người khác'],
   ['all', 'Tất cả công việc', 'Chưa có công việc nào bạn được xem'],
 ];
-const STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['status'], { label: string; tone: string }][];
+export const TASK_STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['status'], { label: string; tone: string }][];
 
 /**
  * Phân hệ Công việc: việc của phân hệ Khách hàng (việc chung và việc của từng dự án) gom về một bảng; mặc định là việc giao cho tôi.
@@ -71,7 +71,7 @@ export default function Tasks() {
         </>}
         <select className={filter.status ? 'filter-on' : ''} value={filter.status} onChange={pick('status')} aria-label="Lọc theo trạng thái">
           <option value="">Mọi trạng thái</option>
-          {STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
+          {TASK_STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
           <option value="overdue">Quá hạn</option></select>
         {filtering && <button type="button" className="btn btn-subtle" onClick={() => setFilter(NO_TASK_FILTER)}>Xóa lọc</button>}
       </div>
@@ -87,13 +87,12 @@ export default function Tasks() {
                   <td className="task-prov">{t.province_name ?? <span className="muted">—</span>}</td>
                   <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
                   <td className="task-name">
-                    {t.sales_project_id ? t.open_project ? <Link to={`/customers/${t.customer_id}/p/${t.sales_project_id}`}><b>{t.title}</b></Link> : <b>{t.title}</b>
-                      : t.open_customer ? <Link to={`/customers/${t.customer_id}`}><b>{t.title}</b></Link> : <b>{t.title}</b>}
+                    <Link to={`/tasks/${t.id}`}><b>{t.title}</b></Link>
                     {t.sales_project_name && <div className="muted small">{t.sales_project_name}</div>}
                   </td>
                   <td>{canEdit
                     ? <select className="task-status" value={t.status} onChange={(e) => setStatus(t, e.target.value)} aria-label={`Trạng thái: ${t.title}`}>
-                      {STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
+                      {TASK_STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select>
                     : <span className={`lozenge lozenge-${STEP_STATUS[t.status].tone}`}>{STEP_STATUS[t.status].label}</span>}</td>
                   <td className="nowrap">{fmtDate(t.start_date)}</td>
                   <td className="nowrap">{late ? <><span className="overdue strong">{fmtDate(t.due_date)}</span>
@@ -118,7 +117,7 @@ export default function Tasks() {
 interface Target { id: number; name: string; projects: { id: number; name: string }[] }
 
 /** Giao việc mới (chọn khách hàng, dự án mình liên quan; có Xem tất cả thì mọi khách hàng) hoặc sửa một công việc; chỉ giao được cho người tham gia khách hàng / dự án đó */
-function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void }) {
+export function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void }) {
   const { data: customers } = useQuery<Target[]>({ queryKey: ['tasks', 'targets'], queryFn: () => api.get('/tasks/targets'), enabled: !task });
   const { data: users } = useUsersBasic();
   const [d, setD] = useState({
@@ -178,7 +177,7 @@ function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () => void
               {people.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </SearchSelect></label>
           <label className="field"><span>Trạng thái</span>
-            <select value={d.status} onChange={set('status')}>{STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></label>
+            <select value={d.status} onChange={set('status')}>{TASK_STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></label>
           <label className="field"><span>Ngày bắt đầu</span><input type="date" value={d.start_date} onChange={set('start_date')} /></label>
           <label className="field"><span>Ngày kết thúc</span><input type="date" min={d.start_date || undefined} value={d.due_date} onChange={set('due_date')} /></label>
         </div>

@@ -599,7 +599,13 @@ export interface CustomerActivity {
   created_at: string;
   step_id?: number | null;
   step_title?: string | null;
+  /** Trao đổi ghi trong một công việc: tên công việc đó */
+  task_id?: number | null;
+  task_title?: string | null;
 }
+
+/** Chi tiết công việc ở phân hệ Công việc */
+export interface TaskDetail extends CustomerTask { activities: CustomerActivity[]; mention_ids: number[] }
 
 export interface CustomerProject {
   id: number; key: string; name: string; type: 'scrum' | 'kanban'; priority: string | null; project_status: string | null; is_archived: number;

@@ -358,7 +358,7 @@ function pingCalls(today: string) {
 export const TASK_SELECT = `SELECT t.*, u.full_name AS assignee_name, cb.full_name AS created_by_name, tsp.name AS sales_project_name
   FROM customer_tasks t LEFT JOIN users u ON u.id = t.assignee_id LEFT JOIN users cb ON cb.id = t.created_by LEFT JOIN sales_projects tsp ON tsp.id = t.sales_project_id`;
 
-function check<T>(fn: () => T): T {
+export function check<T>(fn: () => T): T {
   try { return fn(); } catch (e) { throw badRequest(e instanceof Error ? e.message : String(e)); }
 }
 
@@ -369,7 +369,7 @@ export function createTask(user: AuthUser, c: { id: number; name: string }, spId
   requireMembers(c.id, spId, [v.assignee_id]);
   const { id } = run(`INSERT INTO customer_tasks(customer_id, title, description, assignee_id, start_date, due_date, status, created_by, done_at, sales_project_id)
     VALUES (?,?,?,?,?,?,?,?,?,?)`, c.id, v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, user.id, v.status === 'done' ? now() : null, spId);
-  if (v.assignee_id) notifyTask(v.assignee_id, user.id, c.id, spId, `${c.name}: ${v.title}`);
+  if (v.assignee_id) notifyTask(v.assignee_id, user.id, { id, customer_id: c.id, sales_project_id: spId }, `${c.name}: ${v.title}`);
   return get(`${TASK_SELECT} WHERE t.id = ?`, id);
 }
 /** Sửa công việc t (đã kiểm tra quyền, phạm vi) */
@@ -382,7 +382,7 @@ export function updateTask(user: AuthUser, t: any, body: any) {
     v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, now(), doneAt, t.id);
   if (v.assignee_id && v.assignee_id !== t.assignee_id) {
     const c = get<{ name: string }>('SELECT name FROM customers WHERE id = ?', t.customer_id)!;
-    notifyTask(v.assignee_id, user.id, t.customer_id, t.sales_project_id, `${c.name}: ${v.title}`);
+    notifyTask(v.assignee_id, user.id, t, `${c.name}: ${v.title}`);
   }
 }
 

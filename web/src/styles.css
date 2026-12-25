@@ -1332,6 +1332,9 @@ h1 .help-inline, h2 .help-inline { display: inline-flex; vertical-align: -5px; m
 
 /* Phân hệ Công việc: bảng rộng hết màn hình */
 .page-tasks { max-width: none; }
+.page-task { max-width: 1000px; }
+.page-task .task-late { margin: 0 0 12px; }
+.page-task .cw-props select { width: auto; justify-self: start; }
 .table-tasks td { vertical-align: top; font-size: 13px; }
 .table-tasks th, .table-tasks td { padding-left: 7px; padding-right: 7px; }
 .table-tasks td.task-name { min-width: 170px; }

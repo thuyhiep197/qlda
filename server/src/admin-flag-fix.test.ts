@@ -19,7 +19,7 @@ const other = run("INSERT INTO users(username, full_name, password_hash, default
 const normal = run("INSERT INTO users(username, full_name, password_hash, default_role_id, is_admin) VALUES ('dev1', 'Dev', 'x', ?, 0)", devGroup).id;
 
 // Chạy lại riêng bản nâng cấp v34 trên dữ liệu như đang chạy thật (gỡ bảng của v35 để v35 chạy lại được)
-run('DROP TABLE sales_project_products'); run('ALTER TABLE customer_tasks DROP COLUMN start_date');
+run('DROP TABLE sales_project_products'); run('DROP INDEX idx_customer_activities_task'); run('ALTER TABLE customer_activities DROP COLUMN task_id'); run('ALTER TABLE customer_tasks DROP COLUMN start_date');
 run('PRAGMA user_version = 33');
 migrate();
 

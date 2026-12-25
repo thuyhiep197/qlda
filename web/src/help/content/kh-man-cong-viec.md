@@ -4,7 +4,7 @@ section: customer
 module: Phân hệ Công việc
 order: 61
 summary: Mọi công việc của khách hàng gom về một bảng, mở ra là việc được giao cho bạn.
-routes: /tasks
+routes: /tasks, /tasks/:id
 need: sub:task
 keywords: công việc của tôi, việc tôi giao, giao việc, ngày giao việc, ngày bắt đầu, ngày kết thúc, người giao việc
 ---
@@ -23,7 +23,7 @@ Mục **Công việc** trên thanh bên gom công việc ở các khách hàng v
 |---|---|
 | **Ngày giao việc** | Ngày tạo công việc |
 | **Tỉnh/thành phố**, **Tên khách hàng** | Lấy từ thông tin khách hàng của công việc |
-| **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng (nếu có); bấm tên để mở dự án / khách hàng đó nếu bạn được xem |
+| **Tên công việc** | Tên việc, bên dưới là dự án của khách hàng (nếu có); bấm tên để mở chi tiết công việc |
 | **Trạng thái** | Chưa bắt đầu, Đang thực hiện, Hoàn thành |
 | **Ngày bắt đầu** | Ngày bắt đầu đã nhập khi giao việc |
 | **Ngày kết thúc** | Hạn của công việc; việc chưa xong mà quá hạn thì cả dòng tô đỏ, kèm nhãn **Quá hạn … ngày** |
@@ -37,6 +37,16 @@ Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã ho
 - **Thời gian**: chọn tiêu chí **Ngày kết thúc**, **Ngày bắt đầu** hoặc **Ngày giao việc**, rồi chọn **Hôm nay**, **Tuần này** (Thứ Hai đến Chủ nhật), **Tháng này**, hoặc **Tùy chọn…** để nhập **Từ ngày**, **Đến ngày** (bỏ trống một đầu cũng được). Việc chưa nhập ngày của tiêu chí đang chọn không hiện.
 - **Trạng thái**: Chưa bắt đầu, Đang thực hiện, Hoàn thành, hoặc **Quá hạn** (chưa xong mà đã qua Ngày kết thúc).
 - Bộ lọc giữ nguyên khi chuyển danh sách. Bấm **Xóa lọc** để xem lại tất cả.
+
+## Chi tiết công việc và trao đổi
+
+1. Bấm **tên công việc** để mở màn chi tiết: thông tin công việc và phần **Trao đổi**. Bấm tên khách hàng, dự án ở đây để mở màn tương ứng nếu bạn được xem.
+2. Ở **Trao đổi**, chọn loại: **Nội bộ** (gõ **@** để nhắc đồng nghiệp) hoặc loại làm việc với khách hàng kèm ngày làm việc.
+3. Nhập nội dung rồi bấm **Gửi**.
+
+- Ai thấy công việc thì đọc và nhập được trao đổi. Bạn chỉ xóa được trao đổi do mình ghi.
+- Trao đổi của công việc hiện cả ở phần **Trao đổi** của khách hàng / dự án chứa công việc, kèm tên công việc; người xem được phần đó cũng đọc được.
+- Xóa công việc thì các trao đổi đã ghi vẫn còn ở khách hàng / dự án.
 
 ## Thao tác
 

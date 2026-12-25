@@ -197,7 +197,7 @@ r.get('/:id/projects/:pid', (req, res) => {
   p.files = !perms.has('cfile.view') ? [] : all(`SELECT f.id, f.filename, f.mime, f.size, f.created_at, f.uploader_id, u.full_name AS uploader_name, f.step_id, s.title AS step_title
     FROM customer_files f LEFT JOIN users u ON u.id = f.uploader_id LEFT JOIN journey_steps s ON s.id = f.step_id
     WHERE f.sales_project_id = ? ORDER BY f.created_at DESC`, sp.id);
-  p.activities = !perms.has('ctalk.view') ? [] : all(`SELECT a.*, u.full_name AS user_name FROM customer_activities a LEFT JOIN users u ON u.id = a.user_id
+  p.activities = !perms.has('ctalk.view') ? [] : all(`SELECT a.*, u.full_name AS user_name, t.title AS task_title FROM customer_activities a LEFT JOIN users u ON u.id = a.user_id LEFT JOIN customer_tasks t ON t.id = a.task_id
     WHERE a.sales_project_id = ? AND a.step_id IS NULL ORDER BY a.created_at, a.id`, sp.id);
   // Dự án sản xuất: tiến độ theo số việc; người không là thành viên chỉ xem tên
   p.calls = !perms.has('ctalk.view') ? [] : callsOf(sp.id);

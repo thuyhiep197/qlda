@@ -112,12 +112,41 @@ test('Sửa, Xóa apply to the tasks in my scope', async () => {
   assert.equal((await api(boss, `/tasks/${early}`, 'DELETE')).status, 200);
 });
 
-test('the person given a task is notified: opens the customer project when they can see it there, otherwise the Công việc screen', async () => {
+test('the person given a task is notified: opens the customer project when they can see it there, otherwise the task itself', async () => {
   run('DELETE FROM notifications');
-  const give = (to: number) => api(lead, '/tasks', 'POST', { title: 'báo', customer_id: a, sales_project_id: pa, assignee_id: to });
+  const made: number[] = [];
+  const give = async (to: number) => made.push((await api(lead, '/tasks', 'POST', { title: 'báo', customer_id: a, sales_project_id: pa, assignee_id: to })).body.id);
   await give(worker);
   await give(sale);
-  assert.deepEqual(all<any>('SELECT user_id, link FROM notifications ORDER BY id').map((n) => [n.user_id, n.link]), [[worker, 'work'], [sale, `tasks:${pa}`]]);
+  assert.deepEqual(all<any>('SELECT user_id, link FROM notifications ORDER BY id').map((n) => [n.user_id, n.link]), [[worker, `task:${made[0]}`], [sale, `tasks:${pa}`]]);
   assert.equal((await api(worker, '/notifications')).body.items.length, 1);
   assert.equal((await api(sale, '/notifications')).body.items.length, 1);
+});
+
+test('task detail and its exchanges: whoever sees the task reads and writes; only the writer deletes; also shown in the customer project', async () => {
+  run('DELETE FROM notifications');
+  const id = task(a, pa, 'có trao đổi', lead, worker);
+  const url = `/tasks/${id}`;
+  for (const [u, status] of [[worker, 200], [lead, 200], [boss, 200], [sale, 403], [noCell, 403]]) assert.equal((await api(u, url)).status, status, String(u));
+  assert.equal((await api(sale, `${url}/activities`, 'POST', { kind: 'internal', content: 'x' })).status, 403);
+  assert.equal((await api(worker, `${url}/activities`, 'POST', { kind: 'internal', content: ' ' })).status, 400);
+  // Người chỉ có ô Xem vẫn ghi được
+  const made = await api(worker, `${url}/activities`, 'POST', { kind: 'internal', content: 'nhờ @lead và @sale xem, @nocell không liên quan' });
+  assert.equal(made.status, 201);
+  const d = (await api(lead, url)).body;
+  assert.deepEqual([d.customer_name, d.sales_project_name, d.activities.length, d.activities[0].user_name], ['Sở A', 'A-01', 1, 'worker']);
+  assert.ok([worker, lead, boss].every((u) => d.mention_ids.includes(u)));
+  assert.deepEqual({ ...get<any>('SELECT customer_id, sales_project_id, task_id, step_id FROM customer_activities WHERE id = ?', made.body.id) }, { customer_id: a, sales_project_id: pa, task_id: id, step_id: null });
+  // @nhắc: người mở được việc → chi tiết công việc; sale không có Trao đổi – Xem và không thấy việc → không nhận
+  assert.deepEqual(all<any>('SELECT user_id, link FROM notifications').map((n) => [n.user_id, n.link]), [[lead, `task:${id}`]]);
+  assert.equal((await api(lead, '/notifications')).body.items.length, 1);
+  // Không còn thấy việc → thông báo ẩn
+  run('UPDATE customer_tasks SET created_by = ? WHERE id = ?', boss, id);
+  assert.equal((await api(lead, '/notifications')).body.items.length, 0);
+  assert.equal((await api(boss, `${url}/activities/${made.body.id}`, 'DELETE')).status, 403);
+  const second = await api(boss, `${url}/activities`, 'POST', { kind: 'meeting', activity_date: '2026-12-20', content: 'đã gặp' });
+  assert.equal((await api(boss, `${url}/activities/${second.body.id}`, 'DELETE')).status, 200);
+  // Xóa công việc: trao đổi còn ở dự án
+  assert.equal((await api(boss, url, 'DELETE')).status, 200);
+  assert.deepEqual({ ...get<any>('SELECT sales_project_id, task_id FROM customer_activities WHERE id = ?', made.body.id) }, { sales_project_id: pa, task_id: null });
 });

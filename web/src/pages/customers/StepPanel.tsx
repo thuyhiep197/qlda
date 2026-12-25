@@ -99,15 +99,18 @@ export default function StepPanel({ customer, stepId, onClose }: { customer: Cus
   );
 }
 
-/** Trao đổi (của khách hàng, của dự án, hoặc của một bước): thảo luận nội bộ (gõ @ để nhắc đồng nghiệp) hoặc ghi lại làm việc với khách hàng */
-export function Talk({ customerId, activities, target, empty, canAdd, users, mentionIds }: {
-  customerId: number; activities: CustomerActivity[]; target: { step_id?: number; sales_project_id?: number }; empty: string; canAdd: boolean;
+/** Trao đổi (của khách hàng, của dự án, của một bước, hoặc trong một công việc): thảo luận nội bộ (gõ @ để nhắc đồng nghiệp) hoặc ghi lại làm việc với khách hàng */
+export function Talk({ customerId, taskId, activities, target, empty, canAdd, users, mentionIds }: {
+  customerId: number;
+  /** Trao đổi trong một công việc (phân hệ Công việc): ai thấy việc thì nhập được, chỉ xóa được của mình */
+  taskId?: number; activities: CustomerActivity[]; target: { step_id?: number; sales_project_id?: number }; empty: string; canAdd: boolean;
   users: NonNullable<ReturnType<typeof useUsersBasic>['data']>;
   /** Người được gợi ý nhắc (@): Sale / AM của khách hàng (trao đổi chung) hoặc người của dự án */
   mentionIds: number[];
 }) {
   const { data: me } = useMe();
   const can = useCan();
+  const url = taskId ? `/tasks/${taskId}/activities` : `/customers/${customerId}/activities`;
   const [kind, setKind] = useState<ActivityKind>('internal');
   const [date, setDate] = useState(today());
   const [content, setContent] = useState('');
@@ -117,14 +120,14 @@ export function Talk({ customerId, activities, target, empty, canAdd, users, men
     if (!content.trim()) return;
     setBusy(true);
     try {
-      await api.post(`/customers/${customerId}/activities`, { kind, ...target, activity_date: kind === 'internal' ? today() : date, content });
+      await api.post(url, { kind, ...target, activity_date: kind === 'internal' ? today() : date, content });
       setContent('');
       await refreshCustomer(customerId);
     } catch (err) { toastError(err); } finally { setBusy(false); }
   };
   const remove = async (id: number) => {
     if (!confirm('Xóa trao đổi này?')) return;
-    try { await api.del(`/customers/${customerId}/activities/${id}`); await refreshCustomer(customerId); } catch (e) { toastError(e); }
+    try { await api.del(`${url}/${id}`); await refreshCustomer(customerId); } catch (e) { toastError(e); }
   };
   return (
     <Block title={`Trao đổi (${activities.length})`} open /* Trao đổi mặc định mở (các khối khác thu gọn) */>
@@ -134,10 +137,11 @@ export function Talk({ customerId, activities, target, empty, canAdd, users, men
           <div key={a.id} className="cw-msg">
             <Avatar name={a.user_name} size={26} />
             <div className="grow" style={{ minWidth: 0 }}>
-              <div className="small"><b>{a.user_name ?? '—'}</b> <span className="muted">· {(KIND[a.kind] ?? KIND.internal)!.icon} {(KIND[a.kind] ?? KIND.internal)!.label} · {a.kind === 'internal' ? timeAgo(a.created_at) : fmtDate(a.activity_date)}</span></div>
+              <div className="small"><b>{a.user_name ?? '—'}</b> <span className="muted">· {(KIND[a.kind] ?? KIND.internal)!.icon} {(KIND[a.kind] ?? KIND.internal)!.label} · {a.kind === 'internal' ? timeAgo(a.created_at) : fmtDate(a.activity_date)}</span>
+                {!taskId && a.task_title && <span className="unit-chip">Công việc: {a.task_title}</span>}</div>
               {a.kind === 'internal' ? <Markdown text={a.content} users={users} /> : <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{a.content}</div>}
             </div>
-            {(can('ctalk.delete') || (canAdd && a.user_id === me?.id)) &&
+            {((!taskId && can('ctalk.delete')) || (canAdd && a.user_id === me?.id)) &&
               <button className="icon-btn" aria-label="Xóa trao đổi" onClick={() => remove(a.id)}><Trash2 size={13} /></button>}
           </div>
         ))}

@@ -23,7 +23,7 @@ interface Notification {
   /** Thông báo của khách hàng: link = module cần mở */
   customer_id: number | null;
   customer_name: string | null;
-  /** step:<id bước> = mở bước trong hành trình; call:/tasks:/info:<id dự án> = mở dự án; tasks/info = trang khách hàng; work = phân hệ Công việc */
+  /** step:<id bước> = mở bước trong hành trình; call:/tasks:/info:<id dự án> = mở dự án; tasks/info = trang khách hàng; task:<id> = chi tiết công việc; work = danh sách Công việc */
   link: string | null;
   /** Dự án của khách hàng chứa phần cần mở (null = mục chung của khách hàng) */
   sales_project_id?: number | null;
@@ -81,6 +81,7 @@ export default function NotificationBell() {
     // mục chung → màn khách hàng
     const step = n.link?.startsWith('step:') ? `?step=${n.link.slice(5)}` : '';
     if (n.link === 'work') navigate('/tasks');
+    else if (n.link?.startsWith('task:')) navigate(`/tasks/${n.link.slice(5)}`);
     else if (n.customer_id && n.sales_project_id) navigate(`/customers/${n.customer_id}/p/${n.sales_project_id}${step}`);
     else if (n.customer_id) navigate(`/customers/${n.customer_id}${step}`);
     else if (n.issue_key) open(n.issue_key);
