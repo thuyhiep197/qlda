@@ -47,7 +47,9 @@ export default function TaskDetail() {
         {canDelete && <button className="btn" onClick={remove}><Trash2 size={14} /> Xóa</button>}
       </div>
       {late > 0 && <div className="j-late-banner task-late"><AlertTriangle size={15} /> Quá hạn {late} ngày (ngày kết thúc {fmtDate(t.due_date)})</div>}
-      <div className="card">
+      {/* Màn rộng: Mô tả, Trao đổi bên trái; Thông tin bên phải. Màn hẹp: xếp dọc, Thông tin trước */}
+      <div className="task-cols">
+      <div className="card task-info">
         <Block title="Thông tin công việc" open>
           <Props rows={[
             ['Trạng thái', canEdit
@@ -62,10 +64,14 @@ export default function TaskDetail() {
             ['Người thực hiện', t.assignee_name ?? <span className="muted">Chưa giao</span>],
             ['Người giao việc', t.created_by_name],
           ]} />
-          {t.description && <div className="prop-label mt">Mô tả</div>}
-          {t.description && <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{t.description}</div>}
+        </Block>
+      </div>
+      <div className="card task-main">
+        <Block title="Mô tả" open>
+          {t.description ? <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{t.description}</div> : <p className="muted small">Chưa có mô tả</p>}
         </Block>
         <Talk customerId={t.customer_id} taskId={t.id} activities={t.activities} target={{}} empty="Chưa có trao đổi về công việc này" canAdd users={users ?? []} mentionIds={t.mention_ids} />
+      </div>
       </div>
       {editing && <TaskModal task={t} onClose={() => setEditing(false)} />}
     </div>
