@@ -9,6 +9,7 @@ import { overdueDays } from '../customer-filter';
 import { filterTasks, NO_TASK_FILTER, shortDescription, TASK_DATES, TASK_PERIODS, type TaskFilter } from '../task-filter';
 import { fmtDate, today } from '../util';
 import { Empty, Modal, Spinner, toast, toastError } from '../components/ui';
+import { DateInput } from '../components/fields';
 import { SearchSelect } from '../components/SearchSelect';
 import { HelpButton } from '../help/HelpMenu';
 import { refreshCustomer, STEP_STATUS } from './customers/JourneyPane';
@@ -72,8 +73,8 @@ export default function Tasks() {
         <select className={filter.period ? 'filter-on' : ''} value={filter.period} onChange={pick('period')} aria-label="Khoảng thời gian">
           {TASK_PERIODS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
         {filter.period === 'custom' && <>
-          <label className="row gap-xs small">Từ ngày <input type="date" max={filter.to || undefined} value={filter.from} onChange={pick('from')} /></label>
-          <label className="row gap-xs small">Đến ngày <input type="date" min={filter.from || undefined} value={filter.to} onChange={pick('to')} /></label>
+          <label className="row gap-xs small">Từ ngày <DateInput max={filter.to || undefined} value={filter.from} onChange={(from) => setFilter({ ...filter, from })} /></label>
+          <label className="row gap-xs small">Đến ngày <DateInput min={filter.from || undefined} value={filter.to} onChange={(to) => setFilter({ ...filter, to })} /></label>
         </>}
         <select className={filter.status ? 'filter-on' : ''} value={filter.status} onChange={pick('status')} aria-label="Lọc theo trạng thái">
           <option value="">Mọi trạng thái</option>
@@ -187,8 +188,8 @@ export function TaskModal({ task, onClose }: { task?: CustomerTask; onClose: () 
             </SearchSelect></label>
           <label className="field"><span>Trạng thái</span>
             <select value={d.status} onChange={set('status')}>{TASK_STATUSES.map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></label>
-          <label className="field"><span>Ngày bắt đầu</span><input type="date" value={d.start_date} onChange={set('start_date')} /></label>
-          <label className="field"><span>Ngày kết thúc</span><input type="date" min={d.start_date || undefined} value={d.due_date} onChange={set('due_date')} /></label>
+          <label className="field"><span>Ngày bắt đầu</span><DateInput value={d.start_date} onChange={(start_date) => setD({ ...d, start_date })} /></label>
+          <label className="field"><span>Ngày kết thúc</span><DateInput min={d.start_date || undefined} value={d.due_date} onChange={(due_date) => setD({ ...d, due_date })} /></label>
         </div>
       </form>
     </Modal>

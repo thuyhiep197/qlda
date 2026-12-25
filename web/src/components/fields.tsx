@@ -67,14 +67,25 @@ const toText = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}$/
  * Ô nhập ngày dạng dd/mm/yyyy (ô ngày của trình duyệt hiển thị theo ngôn ngữ máy, thường là mm/dd/yyyy).
  * Giá trị vào/ra vẫn là yyyy-mm-dd. Gõ trực tiếp hoặc bấm biểu tượng lịch để chọn.
  */
-export function DateInput({ value, onChange, min, max, disabled, required, className }: {
+export function DateInput({ value, onChange, min, max, disabled, required, className, label }: {
   value: string | null | undefined; onChange: (iso: string) => void;
-  min?: string; max?: string; disabled?: boolean; required?: boolean; className?: string;
+  /** Tên ô cho trình đọc màn hình khi không nằm trong nhãn */
+  min?: string; max?: string; disabled?: boolean; required?: boolean; className?: string; label?: string;
 }) {
   const [text, setText] = useState(toText(value));
   const [bad, setBad] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   useEffect(() => { setText(toText(value)); setBad(false); }, [value]);
+  // Ngày gõ sai (hoặc ngoài khoảng cho phép) chưa được nhận → chặn lưu form, tránh lưu nhầm ngày cũ
+  useEffect(() => {
+    const iso = toIso(text);
+    const wrong = !!text.trim() && text !== toText(value) && (!iso || (!!min && iso < min) || (!!max && iso > max));
+    box.current?.setCustomValidity(wrong ? 'Ngày không hợp lệ hoặc ngoài khoảng cho phép (dd/mm/yyyy)' : '');
+  }, [text, value, min, max]);
+  // Đổi khoảng cho phép (VD sửa ngày bắt đầu) → xét lại ngày đang báo sai
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (bad) commit(text); }, [min, max]);
 
   const commit = (t: string) => {
     if (!t.trim()) { setBad(false); if (value) onChange(''); return; }
@@ -104,7 +115,7 @@ export function DateInput({ value, onChange, min, max, disabled, required, class
 
   return (
     <span className={`date-input ${bad ? 'invalid' : ''} ${className ?? ''}`}>
-      <input type="text" inputMode="numeric" placeholder="dd/mm/yyyy" value={text} disabled={disabled} required={required}
+      <input ref={box} type="text" inputMode="numeric" aria-label={label} placeholder="dd/mm/yyyy" value={text} disabled={disabled} required={required}
         pattern="\d{1,2}/\d{1,2}/\d{4}" title="Định dạng ngày/tháng/năm, VD: 26/09/2026"
         onChange={(e) => type(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { commit((e.target as HTMLInputElement).value); } }} />

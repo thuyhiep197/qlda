@@ -664,8 +664,9 @@ div.bad .lucide, div.warn .lucide { margin-top: 3px; }
 
 /* ---------- Ô nhập ngày dd/mm/yyyy ---------- */
 .date-input { position: relative; display: inline-flex; align-items: center; min-width: 150px; }
-.field .date-input, .props .date-input { width: 100%; }
+.field .date-input, .props .date-input, .cw-props .date-input { width: 100%; }
 .date-input input[type="text"] { width: 100%; padding-right: 34px; }
+.field .date-input { font-size: 14px; font-weight: 400; color: var(--text); }
 .date-input.invalid input[type="text"] { border-color: var(--danger); }
 .date-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 4px; display: inline-flex; }
 .date-btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }

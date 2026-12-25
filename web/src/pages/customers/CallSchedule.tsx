@@ -6,6 +6,7 @@ import { useCan } from './manage';
 import type { CustomerCall } from '../../types';
 import { fmtDate, today } from '../../util';
 import { callAlert } from '../../customer-filter';
+import { DateInput } from '../../components/fields';
 import { toast, toastError } from '../../components/ui';
 import { refreshCustomer } from './JourneyPane';
 import { Block } from './CustomerSide';
@@ -19,7 +20,7 @@ function CallFields({ d, setD, members }: { d: CallDraft; setD: (d: CallDraft) =
   return (
     <>
       <div className="row gap-sm">
-        <input type="date" required value={d.call_date} onChange={(e) => setD({ ...d, call_date: e.target.value })} aria-label="Ngày gọi" />
+        <DateInput required value={d.call_date} onChange={(call_date) => setD({ ...d, call_date })} label="Ngày gọi" />
         <SearchSelect className="grow" value={d.assignee_id} onChange={(e) => setD({ ...d, assignee_id: e.target.value })} aria-label="Người gọi">
           {users?.filter((u) => members.includes(u.id) || String(u.id) === d.assignee_id).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
         </SearchSelect>

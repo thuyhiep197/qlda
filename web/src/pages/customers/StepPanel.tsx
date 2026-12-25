@@ -7,6 +7,7 @@ import { useCan, type CustomerRef } from './manage';
 import type { ActivityKind, CustomerActivity, StepDetail, StepStatus } from '../../types';
 import { fmtDate, timeAgo, today } from '../../util';
 import { overdueDays } from '../../customer-filter';
+import { DateInput } from '../../components/fields';
 import { Avatar, Markdown, Spinner, toast, toastError } from '../../components/ui';
 import { MentionTextarea } from '../../components/MentionTextarea';
 import { MAX_DEPTH, refreshCustomer, STEP_STATUS } from './JourneyPane';
@@ -82,7 +83,7 @@ export default function StepPanel({ customer, stepId, onClose }: { customer: Cus
             ? <select className={`j-status j-${s.status}`} value={s.status} onChange={(e) => patch({ status: e.target.value })}>
                 {(Object.keys(STEP_STATUS) as StepStatus[]).map((k) => <option key={k} value={k}>{STEP_STATUS[k].label}</option>)}</select>
             : <span className={`lozenge lozenge-${STEP_STATUS[s.status].tone}`}>{STEP_STATUS[s.status].label}</span>],
-          ['Hạn', canEdit ? <input type="date" value={s.due_date ?? ''} onChange={(e) => patch({ due_date: e.target.value || null })} /> : fmtDate(s.due_date)],
+          ['Hạn', canEdit ? <DateInput value={s.due_date} onChange={(v) => patch({ due_date: v || null })} label="Hạn" /> : fmtDate(s.due_date)],
           ['Nhắc nhở', canEdit
             ? <select value={s.ping_days} onChange={(e) => patch({ ping_days: Number(e.target.value) })}
                 data-tip="Nhắc người thực hiện qua chuông thông báo, mỗi ngày từ N ngày trước hạn cho tới khi Hoàn thành">
@@ -151,7 +152,7 @@ export function Talk({ customerId, taskId, activities, target, empty, canAdd, us
           <div className="seg seg-sm" role="group" aria-label="Loại trao đổi">
             {(Object.keys(KIND) as ActivityKind[]).filter((k) => k !== 'call').map((k) => <button type="button" key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{KIND[k]!.icon} {KIND[k]!.label}</button>)}
           </div>
-          {kind !== 'internal' && <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} aria-label="Ngày làm việc với khách hàng" />}
+          {kind !== 'internal' && <DateInput required value={date} max={today()} onChange={setDate} label="Ngày làm việc với khách hàng" />}
           {kind === 'internal'
             ? <MentionTextarea value={content} onChange={setContent} members={users.filter((u) => mentionIds.includes(u.id))} rows={3} placeholder="Trao đổi nội bộ — gõ @ để nhắc đồng nghiệp" />
             : <textarea rows={3} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Nội dung làm việc với khách hàng, kết quả…" />}

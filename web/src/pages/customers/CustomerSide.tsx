@@ -11,6 +11,7 @@ import { CustomerModal } from '../Customers';
 import { toast, toastError } from '../../components/ui';
 import { refreshCustomer } from './JourneyPane';
 import { Talk } from './StepPanel';
+import { DateInput } from '../../components/fields';
 import { SearchSelect } from '../../components/SearchSelect';
 
 /** Khối thu gọn được trong cột phải — mặc định thu gọn; bấm nút ở đầu khối (VD + đặt lịch) thì tự mở ra */
@@ -176,8 +177,8 @@ export function Tasks({ customerId, tasks, projectId, showProject, members }: {
               {users?.filter((u) => members.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </SearchSelect>
             <div className="form-grid">
-              <label className="field"><span>Ngày bắt đầu</span><input type="date" value={d.start_date} onChange={(e) => setD({ ...d, start_date: e.target.value })} /></label>
-              <label className="field"><span>Hạn</span><input type="date" min={d.start_date || undefined} value={d.due_date} onChange={(e) => setD({ ...d, due_date: e.target.value })} /></label>
+              <label className="field"><span>Ngày bắt đầu</span><DateInput value={d.start_date} onChange={(start_date) => setD({ ...d, start_date })} /></label>
+              <label className="field"><span>Hạn</span><DateInput min={d.start_date || undefined} value={d.due_date} onChange={(due_date) => setD({ ...d, due_date })} /></label>
             </div>
             <div className="row"><div className="spacer" /><button className="btn btn-primary btn-sm">Thêm</button></div>
           </>}
