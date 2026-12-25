@@ -57,12 +57,7 @@ function TaskView({ t, group }: { t: Task; group: Scope }) {
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="muted small ellipsis"><Link to={`/tasks?g=${group}`}>Công việc</Link> › {customer}{t.sales_project_name && <> › {project}</>}</div>
             <h2 className="task-title">{t.title} <HelpButton /></h2>
-            <div className="row gap-sm small muted" style={{ flexWrap: 'wrap' }}>
-              <span className={`lozenge lozenge-${STEP_STATUS[t.status].tone}`}>{STEP_STATUS[t.status].label}</span>
-              {t.province_name}
-              <span>· Người thực hiện: {t.assignee_name ?? 'Chưa giao'}</span>
-              {late > 0 && <span className="overdue row gap-xs"><AlertTriangle size={12} /> Quá hạn {late} ngày</span>}
-            </div>
+            {late > 0 && <div className="overdue small row gap-xs"><AlertTriangle size={12} /> Quá hạn {late} ngày</div>}
           </div>
         </div>
         <div className="cw-scroll">
