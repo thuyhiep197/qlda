@@ -210,7 +210,7 @@ function CustomerTable({ list, total, title, q, setQ }: { list: Customer[]; tota
       </div>
       {presetLabel && <div className="preset-filter small">Đang lọc: <b>{presetLabel}</b> <Link to={`/customers${g}`}>Bỏ lọc</Link></div>}
       {!list.length ? <Empty title={total ? 'Không có khách hàng phù hợp' : 'Chưa có khách hàng nào bạn được xem'}>
-        {!total && <p className="muted small">Bạn chỉ thấy khách hàng mình phụ trách hoặc có việc được giao.</p>}</Empty> : (
+        {!total && <p className="muted small">Bạn chỉ thấy khách hàng mình hoặc nhân viên mình quản lý phụ trách, có việc được giao.</p>}</Empty> : (
         <div className="cw-scroll table-wrap">
           <table className="table cw-table cw-cust-table">
             <thead><tr><th className="num c-stt">STT</th><th className="c-name">Khách hàng / Dự án</th>{info && <><th className="c-date">Ngày tạo</th><th className="c-product">Sản phẩm</th><th className="c-status">Tình trạng</th></>}{col.journey && <th className="c-journey">Hành trình</th>}{info && <><th className="c-person">Sale</th><th className="c-person">AM</th></>}

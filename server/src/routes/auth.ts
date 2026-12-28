@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { get, now, run } from '../db.ts';
+import { reportIds } from '../team.ts';
 import { COOKIE, DUMMY_HASH, hashPassword, issueToken, requireAuth, requireSession, validatePassword, verifyPassword } from '../auth.ts';
 import { createApiKey, listApiKeys, revealApiKey, revokeAllApiKeys, revokeApiKey } from '../api-keys.ts';
 import { audit } from '../audit.ts';
@@ -102,7 +103,8 @@ r.get('/me', requireAuth, (req, res) => {
   // (có ô Xem của module nào trong phân hệ); project_module = thấy phân hệ Dự án (giữ cho bản giao diện cũ)
   const perms = userPermissions(req.user);
   const subsystems = visibleSubsystems(perms);
-  res.json({ ...req.user, ...info, avatar_url: avatarUrl(avatar), preferences, permissions: [...perms], subsystems, project_module: subsystems.includes('project') });
+  // has_reports = đang là quản lý trực tiếp của ít nhất một người (hiện danh sách Việc của nhân viên)
+  res.json({ ...req.user, ...info, avatar_url: avatarUrl(avatar), preferences, permissions: [...perms], subsystems, has_reports: reportIds(req.user.id).length > 0, project_module: subsystems.includes('project') });
 });
 
 r.get('/avatars/:filename', requireAuth, (req, res) => {

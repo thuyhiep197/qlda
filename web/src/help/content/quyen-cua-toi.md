@@ -19,7 +19,7 @@ Quyền được chia 3 cấp, giống thanh bên của tool:
 
 | Cột | Nghĩa |
 |---|---|
-| **Xem** | Thấy chức năng / màn hình đó. Với Khách hàng và Dự án: chỉ những khách hàng, dự án bạn phụ trách, tham gia hoặc phối hợp. Với Tài liệu nội bộ: thấy mọi thư mục nhưng chỉ thấy tệp do mình tải lên. |
+| **Xem** | Thấy chức năng / màn hình đó. Với Khách hàng và Dự án: chỉ những khách hàng, dự án bạn hoặc nhân viên bạn quản lý trực tiếp phụ trách, tham gia, phối hợp. Với Tài liệu nội bộ: thấy mọi thư mục nhưng chỉ thấy tệp do mình tải lên. |
 | **Xem tất cả** | Thấy của mọi người: mọi khách hàng, mọi dự án, tệp của mọi người. Các quyền Thêm, Sửa, Xóa bạn đang có cũng áp dụng trên tất cả. |
 | **Thêm** | Tạo mới. |
 | **Sửa** | Chỉnh sửa. |

@@ -7,6 +7,10 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 28/12/2026 — Quản lý xem công việc, khách hàng, dự án của nhân viên
+- Người được chọn ở ô **Quản lý** của một nhân sự (Quản trị → Phòng ban & Nhân sự) thấy khách hàng, dự án, công việc của nhân sự đó, khi có quyền **Xem** của phân hệ tương ứng. Chỉ tính cấp trực tiếp. Các quyền Thêm, Sửa, Xóa đang có áp dụng luôn trên phần này.
+- Màn **Công việc** có thêm danh sách **Việc của nhân viên**. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
+
 ## 25/12/2026 — Giao việc từ khách hàng
 - Ở khối **Công việc** của khách hàng, dự án, bấm **+ Giao việc** để mở cùng cửa sổ như ở màn **Công việc**: nhập được mô tả, trạng thái và chọn dự án. Xem [Công việc của khách hàng](/help/kh-cong-viec).
 

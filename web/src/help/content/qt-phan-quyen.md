@@ -42,6 +42,13 @@ Ma trận xếp theo 3 cấp: **Phân hệ → Module → Chức năng**; mỗi 
 - **Dự án** (phân hệ Dự án): không có **Xem tất cả** thì chỉ vào được dự án mình là thành viên và dự án sản xuất liên kết với khách hàng / dự án của khách hàng mình phụ trách; **Xem tất cả** = vào mọi dự án, các quyền đang có áp dụng trên tất cả. Riêng ô **Dự án – Xem** là quyền xem tab **Thông tin** của dự án.
 - **Tài liệu nội bộ**: **Xem** = thấy mọi thư mục nhưng chỉ thấy tệp mình tải lên; **Xem tất cả** = thấy tệp của mọi người.
 
+### Quản lý xem của nhân viên
+
+- Người được chọn ở ô **Quản lý** của một nhân sự ([Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su)) tự thấy khách hàng, dự án, công việc của nhân sự đó khi có ô **Xem** của phân hệ tương ứng, không cần tích thêm ô nào.
+- Chỉ tính **cấp trực tiếp**: A quản lý B, B quản lý C thì A thấy của B, không thấy của C.
+- Các ô **Thêm, Sửa, Xóa** của người quản lý áp dụng luôn trên phần này.
+- Tính theo phần nhân viên tham gia; nhân viên có **Xem tất cả** thì người quản lý không vì thế mà thấy tất cả.
+
 ### Quy tắc hiện menu và màn hình
 
 - Một **phân hệ** hiện trên menu khi người dùng có **ít nhất một ô Xem (hoặc Xem tất cả)** ở bất kỳ module nào của phân hệ đó. Không có ô nào → phân hệ bị ẩn và không vào được.

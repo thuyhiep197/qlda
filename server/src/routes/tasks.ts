@@ -4,12 +4,13 @@ import { badRequest, forbidden, hasSubsystem, notFound, requireUserPerm, userPer
 import { cleanActivity } from '../customer.ts';
 import { notifyTaskMentions, taskMentionIds } from '../notify.ts';
 import { customerMembers, visibleCustomersSql, visibleSalesProjectsSql } from '../customer-access.ts';
+import { inIds, reportIds, teamIds } from '../team.ts';
 import { check, createTask, TASK_SELECT, updateTask } from './customer-work.ts';
 
 /**
  * Phân hệ Công việc: việc ở phân hệ Khách hàng gom về một màn, quyền riêng (ô task_screen), không phụ thuộc ô quyền của phân hệ Khách hàng.
  * Cùng logic với Thông tin khách hàng, Dự án:
- *  · Xem = chỉ việc của mình (được giao, hoặc mình giao); Xem tất cả = việc của mọi nhân viên;
+ *  · Xem = việc của mình (được giao, hoặc mình giao) và của nhân viên mình quản lý trực tiếp; Xem tất cả = việc của mọi nhân viên;
  *  · Thêm, Sửa, Xóa áp dụng trên phạm vi đang thấy (Thêm: khách hàng, dự án mình liên quan; Xem tất cả → mọi khách hàng);
  *  · Xóa: việc mình tạo xóa được khi có ô Thêm, việc của người khác cần ô Xóa (như Công việc của khách hàng).
  *  · Trao đổi trong công việc: ai thấy công việc thì xem, nhập được; xóa được trao đổi mình ghi (người dùng chốt 25/12/2026).
@@ -36,18 +37,19 @@ function withOpen(user: AuthUser, rows: any[]) {
 
 const seesAll = (user: AuthUser) => userPermissions(user).has('task_screen.view_all');
 
-/** Danh sách: scope = mine (mặc định, việc giao cho tôi) | assigned (việc tôi giao cho người khác) | all (cần Xem tất cả); không gồm khách hàng, dự án đã lưu trữ */
+/** Danh sách: scope = mine (mặc định, việc giao cho tôi) | assigned (việc tôi giao cho người khác) | team (việc nhân viên trực tiếp được giao hoặc đã giao) | all (cần Xem tất cả); không gồm khách hàng, dự án đã lưu trữ */
 r.get('/', (req, res) => {
   const { scope } = req.query;
   const me = req.user.id;
   if (scope === 'all') requireUserPerm(req.user, 'task_screen.view_all');
-  const [who, params] = scope === 'all' ? ['1=1', []] : scope === 'assigned' ? ['t.created_by = ? AND t.assignee_id <> ?', [me, me]] : ['t.assignee_id = ?', [me]];
+  const team = inIds(reportIds(me));
+  const [who, params] = scope === 'all' ? ['1=1', []] : scope === 'team' ? [`(t.assignee_id IN ${team} OR t.created_by IN ${team})`, []] : scope === 'assigned' ? ['t.created_by = ? AND t.assignee_id <> ?', [me, me]] : ['t.assignee_id = ?', [me]];
   res.json(withOpen(req.user, all<any>(`${TASK_ROWS}
     WHERE ${who} AND c.is_archived = 0 AND COALESCE(tsp.is_archived, 0) = 0
     ORDER BY t.status = 'done', t.due_date IS NULL, t.due_date, t.id`, ...params)));
 });
 
-/** Khách hàng, dự án được chọn khi giao việc (chỉ tên): mình liên quan; Xem tất cả → mọi khách hàng */
+/** Khách hàng, dự án được chọn khi giao việc (chỉ tên): mình hoặc nhân viên trực tiếp liên quan; Xem tất cả → mọi khách hàng */
 function targets(user: AuthUser) {
   const every = { sql: '1=1', params: [] as number[] };
   const vis = seesAll(user) ? every : visibleCustomersSql(user), spVis = seesAll(user) ? every : visibleSalesProjectsSql(user);
@@ -69,11 +71,11 @@ function targetOf(user: AuthUser, customerId: unknown, projectId: unknown) {
   return { customer: c, projectId: Number(projectId) };
 }
 
-/** Công việc :tid trong phạm vi: của mình (được giao hoặc mình giao), hoặc Xem tất cả */
+/** Công việc :tid trong phạm vi: của mình hoặc nhân viên trực tiếp (được giao hoặc đã giao), hoặc Xem tất cả */
 function loadTask(req: Request, id: unknown) {
   const t = get('SELECT * FROM customer_tasks WHERE id = ?', Number(id));
   if (!t) throw notFound('Không tìm thấy công việc');
-  if (!seesAll(req.user) && t.assignee_id !== req.user.id && t.created_by !== req.user.id) throw forbidden('Công việc này không phải của bạn');
+  if (!seesAll(req.user) && !teamIds(req.user.id).some((id) => id === t.assignee_id || id === t.created_by)) throw forbidden('Công việc này không phải của bạn hoặc nhân viên của bạn');
   return t;
 }
 

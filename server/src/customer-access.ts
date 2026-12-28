@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { all, get } from './db.ts';
+import { inIds, managersOf, teamIds } from './team.ts';
 import { activeUsersWith, badRequest, forbidden, hasSubsystem, notFound, requireUserPerm, userPermissions, type AuthUser, type Permission } from './permissions.ts';
 
 /**
@@ -9,6 +10,7 @@ import { activeUsersWith, badRequest, forbidden, hasSubsystem, notFound, require
  *  · Phụ trách một dự án (Kinh doanh / AM của dự án), thực hiện hoặc phối hợp một bước hành trình, thực hiện một công việc của dự án
  *    → khách hàng đó và chỉ dự án đó;
  *  · Thực hiện một công việc chung của khách hàng → khách hàng đó (không kèm dự án nào).
+ * Quản lý trực tiếp (team.ts): khách hàng, dự án nhân viên của mình liên quan cũng nằm trong phạm vi của mình.
  * Xem: người liên quan; có quyền "Thông tin khách hàng – Xem tất cả" thì xem mọi khách hàng, mọi dự án.
  * "Xem tất cả" là phạm vi cao nhất: mọi quyền đang có (xem, thêm, sửa, lưu trữ, tải…) áp dụng trên mọi khách hàng, dự án;
  * chỉ có "Xem" thì các quyền chỉ áp dụng trên khách hàng, dự án mình liên quan.
@@ -34,46 +36,53 @@ export const seesAllCustomers = (user: U) => userPermissions(user).has('customer
 /** Hành động ghi (thêm, sửa, lưu trữ, xóa) — xem và tải về là hành động đọc */
 export const isWrite = (perm: Permission) => !/\.(view|export)$/.test(perm);
 
+/** who trong các điều kiện dưới = danh sách id "(1,2)": chỉ mình, hoặc mình và nhân viên trực tiếp */
 /** Người dùng là Kinh doanh phụ trách / AM hỗ trợ của khách hàng (bí danh bảng khách hàng: col) */
-const OWNS_CUSTOMER = (col: string) => `EXISTS (SELECT 1 FROM customer_owners co WHERE co.customer_id = ${col} AND co.user_id = ?)`;
+const OWNS_CUSTOMER = (col: string, who: string) => `EXISTS (SELECT 1 FROM customer_owners co WHERE co.customer_id = ${col} AND co.user_id IN ${who})`;
 /** Người dùng tham gia dự án (bí danh bảng dự án của khách hàng: col): Sale / AM / BA / Dev / Tester của dự án, thực hiện / phối hợp bước, thực hiện công việc */
-const IN_PROJECT = (col: string) => `(EXISTS (SELECT 1 FROM sales_project_owners o WHERE o.sales_project_id = ${col} AND o.user_id = ?)
-      OR EXISTS (SELECT 1 FROM journey_steps j WHERE j.sales_project_id = ${col} AND j.assignee_id = ?)
-      OR EXISTS (SELECT 1 FROM journey_step_supporters ss JOIN journey_steps j ON j.id = ss.step_id WHERE j.sales_project_id = ${col} AND ss.user_id = ?)
-      OR EXISTS (SELECT 1 FROM customer_tasks t WHERE t.sales_project_id = ${col} AND t.assignee_id = ?))`;
+const IN_PROJECT = (col: string, who: string) => `(EXISTS (SELECT 1 FROM sales_project_owners o WHERE o.sales_project_id = ${col} AND o.user_id IN ${who})
+      OR EXISTS (SELECT 1 FROM journey_steps j WHERE j.sales_project_id = ${col} AND j.assignee_id IN ${who})
+      OR EXISTS (SELECT 1 FROM journey_step_supporters ss JOIN journey_steps j ON j.id = ss.step_id WHERE j.sales_project_id = ${col} AND ss.user_id IN ${who})
+      OR EXISTS (SELECT 1 FROM customer_tasks t WHERE t.sales_project_id = ${col} AND t.assignee_id IN ${who}))`;
 
-/** Điều kiện SQL: khách hàng (bí danh c) người dùng liên quan (tham gia) — không xét Xem tất cả; dùng cho "Khách hàng của tôi" */
-export function relatedCustomersSql(user: U) {
+/** Điều kiện SQL: khách hàng (bí danh c) những người ids liên quan (tham gia) — không xét Xem tất cả; mặc định chỉ chính mình = "Khách hàng của tôi" */
+export function relatedCustomersSql(user: U, ids: number[] = [user.id]): { sql: string; params: number[] } {
+  const who = inIds(ids);
   return {
-    sql: `(${OWNS_CUSTOMER('c.id')}
-      OR EXISTS (SELECT 1 FROM sales_projects vsp WHERE vsp.customer_id = c.id AND ${IN_PROJECT('vsp.id')})
-      OR EXISTS (SELECT 1 FROM customer_tasks t WHERE t.customer_id = c.id AND t.sales_project_id IS NULL AND t.assignee_id = ?))`,
-    params: [user.id, user.id, user.id, user.id, user.id, user.id],
+    sql: `(${OWNS_CUSTOMER('c.id', who)}
+      OR EXISTS (SELECT 1 FROM sales_projects vsp WHERE vsp.customer_id = c.id AND ${IN_PROJECT('vsp.id', who)})
+      OR EXISTS (SELECT 1 FROM customer_tasks t WHERE t.customer_id = c.id AND t.sales_project_id IS NULL AND t.assignee_id IN ${who}))`,
+    params: [],
   };
 }
-/** Điều kiện SQL: dự án của khách hàng (bí danh sp) người dùng liên quan */
-const relatedSalesProjectsSql = (user: U) => ({ sql: `(${OWNS_CUSTOMER('sp.customer_id')} OR ${IN_PROJECT('sp.id')})`, params: [user.id, user.id, user.id, user.id, user.id] });
+/** Phạm vi khi không có Xem tất cả: khách hàng mình hoặc nhân viên trực tiếp liên quan */
+const teamCustomersSql = (user: U) => relatedCustomersSql(user, teamIds(user.id));
+/** Phạm vi khi không có Xem tất cả: dự án của khách hàng (bí danh sp) mình hoặc nhân viên trực tiếp liên quan */
+const teamSalesProjectsSql = (user: U): { sql: string; params: number[] } => {
+  const who = inIds(teamIds(user.id));
+  return { sql: `(${OWNS_CUSTOMER('sp.customer_id', who)} OR ${IN_PROJECT('sp.id', who)})`, params: [] };
+};
 
 /** Điều kiện SQL lọc khách hàng (bảng đặt bí danh c) mà người dùng được xem */
 export function visibleCustomersSql(user: U): { sql: string; params: number[] } {
-  return seesAllCustomers(user) ? { sql: '1=1', params: [] } : relatedCustomersSql(user);
+  return seesAllCustomers(user) ? { sql: '1=1', params: [] } : teamCustomersSql(user);
 }
 
 /** Điều kiện SQL lọc dự án của khách hàng (bảng đặt bí danh sp) mà người dùng được xem */
 export function visibleSalesProjectsSql(user: U): { sql: string; params: number[] } {
-  return seesAllCustomers(user) ? { sql: '1=1', params: [] } : relatedSalesProjectsSql(user);
+  return seesAllCustomers(user) ? { sql: '1=1', params: [] } : teamSalesProjectsSql(user);
 }
 
-/** Được thêm / sửa / lưu trữ trên khách hàng này: quản trị hệ thống, Xem tất cả khách hàng, hoặc người liên quan */
+/** Được thêm / sửa / lưu trữ trên khách hàng này: quản trị hệ thống, Xem tất cả khách hàng, người liên quan hoặc quản lý trực tiếp của họ */
 export function managesCustomer(user: U, customerId: number) {
   if (user.is_admin || seesAllCustomers(user)) return true;
-  const v = relatedCustomersSql(user);
+  const v = teamCustomersSql(user);
   return !!get(`SELECT 1 FROM customers c WHERE c.id = ? AND ${v.sql}`, customerId, ...v.params);
 }
-/** Được thêm / sửa / lưu trữ trên dự án này: quản trị hệ thống, phạm vi Tất cả khách hàng, hoặc người liên quan */
+/** Được thêm / sửa / lưu trữ trên dự án này: quản trị hệ thống, phạm vi Tất cả khách hàng, người liên quan hoặc quản lý trực tiếp của họ */
 export function managesSalesProject(user: U, salesProjectId: number) {
   if (user.is_admin || seesAllCustomers(user)) return true;
-  const v = relatedSalesProjectsSql(user);
+  const v = teamSalesProjectsSql(user);
   return !!get(`SELECT 1 FROM sales_projects sp WHERE sp.id = ? AND ${v.sql}`, salesProjectId, ...v.params);
 }
 
@@ -93,7 +102,7 @@ export function canSeeSalesProject(user: U, salesProjectId: number) {
   return !!get(`SELECT 1 FROM sales_projects sp WHERE sp.id = ? AND ${v.sql}`, salesProjectId, ...v.params);
 }
 
-const NOT_MANAGED = 'Khách hàng / dự án này không do bạn phụ trách, thực hiện hoặc phối hợp';
+const NOT_MANAGED = 'Khách hàng / dự án này không do bạn hoặc nhân viên của bạn phụ trách, thực hiện hoặc phối hợp';
 
 /** Khách hàng theo :id trên đường dẫn (màn khách hàng): cần quyền perm, được xem thông tin khách hàng; hành động ghi thì phải liên quan tới khách hàng */
 export function loadCustomer(req: Request, perm: Permission = 'customer.view') {
@@ -119,13 +128,15 @@ export function loadCustomerRef(req: Request, perm?: Permission) {
 }
 
 /** Người được nhắc (@) trong Trao đổi: trao đổi của khách hàng → Sale / AM của khách hàng; của dự án (và các bước) → Sale / AM / BA / Dev / Tester của dự án;
- *  cùng người được xem tất cả khách hàng (có quyền Xem trao đổi) */
+ *  cùng quản lý trực tiếp của họ và người được xem tất cả khách hàng (có quyền Xem trao đổi) */
 export function mentionableIds(customerId: number, salesProjectId: number | null): number[] {
   // Cùng người được xem tất cả khách hàng (mọi khách hàng, mọi dự án của khách hàng) và xem được trao đổi
   const viewAll = activeUsersWith(['customer.view_all', 'ctalk.view']);
-  return [...new Set([...(salesProjectId
+  const people = (salesProjectId
     ? all<{ id: number }>('SELECT DISTINCT o.user_id AS id FROM sales_project_owners o JOIN users u ON u.id = o.user_id WHERE o.sales_project_id = ? AND u.is_active = 1 AND u.is_admin = 0', salesProjectId)
-    : all<{ id: number }>('SELECT DISTINCT co.user_id AS id FROM customer_owners co JOIN users u ON u.id = co.user_id WHERE co.customer_id = ? AND u.is_active = 1 AND u.is_admin = 0', customerId)).map((x) => x.id), ...viewAll])];
+    : all<{ id: number }>('SELECT DISTINCT co.user_id AS id FROM customer_owners co JOIN users u ON u.id = co.user_id WHERE co.customer_id = ? AND u.is_active = 1 AND u.is_admin = 0', customerId)).map((x) => x.id);
+  const managers = managersOf(people).filter((m) => userPermissions(m).has('ctalk.view')).map((m) => m.id);
+  return [...new Set([...people, ...managers, ...viewAll])];
 }
 
 /** Mục chung của khách hàng (không thuộc dự án) nằm ở màn khách hàng: cần Thông tin khách hàng – Xem và khách hàng trong phạm vi */
@@ -166,7 +177,7 @@ export function projectOf(user: AuthUser, customerId: number, raw: unknown) {
 /**
  * Người tham gia dự án của khách hàng — chỉ những người này được giao việc, lịch gọi, thực hiện / phối hợp bước:
  * Sale / AM của khách hàng, Sale / AM, BA/PM, Dev, Tester của dự án, người thực hiện / phối hợp bước của dự án,
- * cùng người được xem tất cả khách hàng. salesProjectId = null (việc chung của khách hàng): gộp mọi dự án của khách hàng.
+ * quản lý trực tiếp của họ (có quyền Thông tin khách hàng – Xem), cùng người được xem tất cả khách hàng. salesProjectId = null (việc chung của khách hàng): gộp mọi dự án của khách hàng.
  */
 export function customerMembers(customerId: number, salesProjectId: number | null): Set<number> {
   const ids = new Set<number>();
@@ -179,6 +190,7 @@ export function customerMembers(customerId: number, salesProjectId: number | nul
     add(all('SELECT assignee_id AS user_id FROM journey_steps WHERE sales_project_id = ?', p));
     add(all('SELECT ss.user_id FROM journey_step_supporters ss JOIN journey_steps j ON j.id = ss.step_id WHERE j.sales_project_id = ?', p));
   }
+  for (const m of managersOf(ids)) if (userPermissions(m).has('customer.view')) ids.add(m.id);
   const active = all<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE is_active = 1');
   // Người xem tất cả khách hàng (không gồm Quản trị hệ thống — không giao việc / gợi ý cho tài khoản quản trị)
   for (const u of active) if (!u.is_admin && seesAllCustomers(u) && userPermissions(u).has('customer.view')) ids.add(u.id);
@@ -192,13 +204,13 @@ export function requireMembers(customerId: number, salesProjectId: number | null
   if (!added.length) return;
   const members = customerMembers(customerId, salesProjectId);
   if (added.some((id) => !members.has(id))) {
-    throw badRequest('Chỉ giao được cho người đang tham gia dự án của khách hàng (Sale, AM, BA/PM, Dev, Tester, người thực hiện / phối hợp bước) hoặc người được xem tất cả khách hàng');
+    throw badRequest('Chỉ giao được cho người đang tham gia dự án của khách hàng (Sale, AM, BA/PM, Dev, Tester, người thực hiện / phối hợp bước), quản lý trực tiếp của họ hoặc người được xem tất cả khách hàng');
   }
 }
 
 /**
  * Dự án sản xuất liên kết với khách hàng mà người dùng được vào (xem theo quyền phân hệ Dự án của mình):
- * dự án sản xuất của khách hàng mình là Sale / AM (hoặc được xem tất cả khách hàng),
+ * dự án sản xuất của khách hàng mình hoặc nhân viên trực tiếp là Sale / AM (hoặc được xem tất cả khách hàng),
  * và dự án sản xuất gắn với dự án của khách hàng mà mình được xem.
  */
 export function linkedProjectIds(user: U): number[] {
@@ -206,7 +218,7 @@ export function linkedProjectIds(user: U): number[] {
   if (!perms.has('customer.view')) return [];
   const byCustomer = perms.has('customer.view_all')
     ? all<{ id: number }>('SELECT id FROM projects WHERE customer_id IS NOT NULL')
-    : all<{ id: number }>('SELECT p.id FROM projects p JOIN customer_owners co ON co.customer_id = p.customer_id WHERE co.user_id = ?', user.id);
+    : all<{ id: number }>(`SELECT p.id FROM projects p JOIN customer_owners co ON co.customer_id = p.customer_id WHERE co.user_id IN ${inIds(teamIds(user.id))}`);
   const v = visibleSalesProjectsSql(user);
   const bySalesProject = perms.has('sales_project.view')
     ? all<{ id: number }>(`SELECT sp.project_id AS id FROM sales_projects sp WHERE sp.project_id IS NOT NULL AND ${v.sql}`, ...v.params) : [];

@@ -23,7 +23,7 @@ keywords: dự án của tôi, tất cả dự án, tạo dự án, lưu trữ, 
 ## Bạn thấy những dự án nào
 
 - Có ô **Dự án – Xem tất cả**: thấy và vào được **mọi** dự án.
-- Không có ô đó: chỉ thấy dự án bạn là **thành viên** (có tên ở ô BA/PM, Dev, Tester, AM hoặc Sale của dự án) và (khi có quyền **Thông tin khách hàng – Xem**) dự án sản xuất gắn với khách hàng / dự án của khách hàng trong phạm vi bạn được xem.
+- Không có ô đó: chỉ thấy dự án bạn là **thành viên** (có tên ở ô BA/PM, Dev, Tester, AM hoặc Sale của dự án), dự án nhân viên bạn quản lý trực tiếp là thành viên, và (khi có quyền **Thông tin khách hàng – Xem**) dự án sản xuất gắn với khách hàng / dự án của khách hàng trong phạm vi bạn được xem.
 - Không có ô **Xem** nào của phân hệ Dự án thì không thấy menu **Dự án**.
 
 ## Sắp xếp danh sách

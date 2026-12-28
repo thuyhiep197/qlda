@@ -20,6 +20,8 @@ export interface Me {
   project_module?: boolean;
   /** Các phân hệ thấy được (dashboard, customer, project, docs, admin): có ô Xem / Xem tất cả của module nào trong phân hệ */
   subsystems?: string[];
+  /** Đang là quản lý trực tiếp của ít nhất một người (Phòng ban & Nhân sự) */
+  has_reports?: boolean;
   created_at?: string;
   last_login_at?: string | null;
   preferences?: { theme?: 'light' | 'dark' | 'system'; notify?: Partial<Record<'mention' | 'assigned' | 'comment' | 'status', boolean>>;

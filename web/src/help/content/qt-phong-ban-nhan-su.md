@@ -68,7 +68,7 @@ Bấm biểu tượng **Xóa** (thùng rác) trên ô phòng ban. Chỉ xóa đ�
 
 1. Bấm **+ Xếp người vào phòng**, biểu tượng **Thêm nhân sự** (+) trên ô một phòng, hoặc bấm tên người trong ô **Tài khoản chưa xếp phòng ban**.
 2. Chọn **Tài khoản** (chỉ liệt kê tài khoản chưa thuộc phòng nào), **Phòng ban**, tích **Vị trí** (ít nhất một).
-3. Chọn **Quản lý** nếu có (người cùng phòng xếp lên trước), ghi **Ghi chú** (VD TTS, CTV).
+3. Chọn **Quản lý** nếu có (người cùng phòng xếp lên trước) — người này thấy khách hàng, dự án, công việc của nhân sự, xem [Phân quyền](/help/qt-phan-quyen). Ghi **Ghi chú** (VD TTS, CTV).
 4. Bấm **Thêm**.
 :::
 

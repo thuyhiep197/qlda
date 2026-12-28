@@ -15,6 +15,7 @@ Mục **Công việc** trên thanh bên gom công việc ở các khách hàng v
 
 - **Công việc của tôi** (mặc định): việc bạn là người thực hiện.
 - **Việc tôi giao**: việc bạn tạo và giao cho người khác.
+- **Việc của nhân viên**: việc nhân viên bạn quản lý trực tiếp được giao hoặc đã giao. Chỉ có khi bạn là **Quản lý** của ít nhất một người ở Phòng ban & Nhân sự.
 - **Tất cả công việc**: việc của mọi nhân viên. Chỉ có khi bạn có quyền **Công việc – Xem tất cả** (phân hệ Công việc).
 
 ## Đọc bảng
@@ -54,7 +55,7 @@ Việc chưa xong xếp trước, hạn gần nhất lên đầu; việc đã ho
 ### Giao việc
 
 1. Bấm **Giao việc** ở góc trên bên phải.
-2. Nhập **Tên công việc**, chọn **Khách hàng** bạn đang tham gia (có **Xem tất cả** thì chọn được mọi khách hàng). Chọn **Dự án của khách hàng**, hoặc để **Việc chung của khách hàng**.
+2. Nhập **Tên công việc**, chọn **Khách hàng** bạn hoặc nhân viên bạn quản lý đang tham gia (có **Xem tất cả** thì chọn được mọi khách hàng). Chọn **Dự án của khách hàng**, hoặc để **Việc chung của khách hàng**.
 3. Chọn **Người thực hiện**, **Ngày bắt đầu**, **Ngày kết thúc** (không bắt buộc).
 4. Nhập **Mô tả** nếu cần, nhấn **Enter** để xuống dòng, trình bày từng ý.
 5. Bấm **Giao việc**. Người được giao nhận thông báo trên chuông.
@@ -76,6 +77,6 @@ Bấm biểu tượng **thùng rác** cuối dòng rồi xác nhận. Việc **d
 ## Lưu ý
 
 - Quyền của màn này là các ô của **Phân hệ Công việc**, tách riêng với ô **Công việc** ở phân hệ Khách hàng (dùng cho khối Công việc trong màn khách hàng, dự án).
-- **Xem**: việc được giao cho bạn và việc bạn giao. **Xem tất cả**: việc của mọi nhân viên. Thêm, Sửa, Xóa áp dụng trên những việc bạn thấy ở đây.
+- **Xem**: việc được giao cho bạn, việc bạn giao và việc của nhân viên bạn quản lý trực tiếp. **Xem tất cả**: việc của mọi nhân viên. Thêm, Sửa, Xóa áp dụng trên những việc bạn thấy ở đây.
 - Việc của khách hàng, dự án đã lưu trữ không hiện ở đây.
-- Chỉ giao được cho người tham gia dự án của khách hàng và người được xem tất cả khách hàng.
+- Chỉ giao được cho người tham gia dự án của khách hàng, quản lý trực tiếp của họ và người được xem tất cả khách hàng.

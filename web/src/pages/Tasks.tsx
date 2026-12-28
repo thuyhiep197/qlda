@@ -14,23 +14,24 @@ import { SearchSelect } from '../components/SearchSelect';
 import { HelpButton } from '../help/HelpMenu';
 import { refreshCustomer, STEP_STATUS } from './customers/JourneyPane';
 
-export type Scope = 'mine' | 'assigned' | 'all';
+export type Scope = 'mine' | 'assigned' | 'team' | 'all';
 const SCOPES: [Scope, string, string][] = [
   ['mine', 'Công việc của tôi', 'Bạn chưa được giao công việc nào'],
   ['assigned', 'Việc tôi giao', 'Bạn chưa giao công việc nào cho người khác'],
+  ['team', 'Việc của nhân viên', 'Nhân viên bạn quản lý chưa có công việc nào'],
   ['all', 'Tất cả công việc', 'Chưa có công việc nào bạn được xem'],
 ];
 export const TASK_STATUSES = Object.entries(STEP_STATUS) as [CustomerTask['status'], { label: string; tone: string }][];
 
-/** Các danh sách người dùng được xem; Tất cả công việc cần Xem tất cả */
+/** Các danh sách người dùng được xem; Việc của nhân viên khi đang quản lý trực tiếp ai đó; Tất cả công việc cần Xem tất cả */
 export function useTaskScopes() {
   const { data: me } = useMe();
-  return SCOPES.filter(([k]) => k !== 'all' || hasPerm(me, 'task_screen.view_all'));
+  return SCOPES.filter(([k]) => (k === 'team' ? !!me?.has_reports : k !== 'all' || hasPerm(me, 'task_screen.view_all')));
 }
 
 /**
  * Phân hệ Công việc: việc của phân hệ Khách hàng (việc chung và việc của từng dự án) gom về một bảng; mặc định là việc giao cho tôi.
- * Quyền riêng (ô task_screen), như Khách hàng, Dự án: Xem = việc được giao và việc mình giao; Xem tất cả = thêm danh sách Tất cả công việc (mọi nhân viên);
+ * Quyền riêng (ô task_screen), như Khách hàng, Dự án: Xem = việc được giao, việc mình giao và việc của nhân viên mình quản lý trực tiếp; Xem tất cả = thêm danh sách Tất cả công việc (mọi nhân viên);
  * Thêm, Sửa, Xóa áp dụng trên phạm vi đang thấy.
  */
 export default function Tasks() {

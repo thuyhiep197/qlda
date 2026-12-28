@@ -1,6 +1,7 @@
 import { ADMIN_ROLE_NAME, all, get, run } from './db.ts';
 import { isLegacyPermissionList } from './perm-legacy.ts';
 import { linkedProjectIds } from './customer-access.ts';
+import { inIds, reportIds, teamIds } from './team.ts';
 
 // ---------------------------------------------------------------------------
 // Danh mục phân quyền: Phân hệ → Module → Chức năng → Hành động (Xem, Thêm, Sửa, Xóa, Tải, Import, Xem tất cả).
@@ -42,7 +43,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     key: 'crm', label: 'Module Khách hàng', subsystem: 'customer', features: [
       { key: 'customer', label: 'Thông tin khách hàng', hint: 'Cơ quan/đơn vị, đầu mối, Sale, AM', actions: ['view', 'create', 'edit', 'delete', 'view_all'],
         actionLabels: { delete: 'Lưu trữ' },
-        actionHints: { view: 'Chỉ khách hàng, dự án mình phụ trách, thực hiện hoặc phối hợp', delete: 'Lưu trữ / mở lại khách hàng (ẩn khỏi danh sách)',
+        actionHints: { view: 'Chỉ khách hàng, dự án mình hoặc nhân viên mình quản lý trực tiếp phụ trách, thực hiện, phối hợp', delete: 'Lưu trữ / mở lại khách hàng (ẩn khỏi danh sách)',
           view_all: 'Mọi khách hàng, dự án của khách hàng; các quyền Thêm, Sửa, Xóa đang có áp dụng trên tất cả' } },
     ],
   },
@@ -82,14 +83,14 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     key: 'task', label: 'Module Công việc', subsystem: 'task', features: [
       { key: 'task_screen', label: 'Công việc', hint: 'Công việc ở mọi khách hàng, dự án của khách hàng; quyền riêng của phân hệ này, không phụ thuộc phân hệ Khách hàng', actions: ['view', 'create', 'edit', 'delete', 'view_all'],
-        actionHints: { view: 'Vào phân hệ Công việc; chỉ thấy việc được giao cho mình và việc mình giao', create: 'Giao việc ở khách hàng, dự án mình liên quan',
+        actionHints: { view: 'Vào phân hệ Công việc; chỉ thấy việc được giao, việc đã giao của mình và của nhân viên mình quản lý trực tiếp', create: 'Giao việc ở khách hàng, dự án mình liên quan',
           delete: 'Xóa việc của người khác (việc mình tạo luôn xóa được)', view_all: 'Công việc của mọi nhân viên; các quyền Thêm, Sửa, Xóa đang có áp dụng trên tất cả' } },
     ],
   },
   // ---- Phân hệ Dự án ----
   {
     key: 'project', label: 'Module Thông tin dự án', subsystem: 'project', features: [
-      { key: 'project', label: 'Dự án', hint: 'Thông tin, thành viên, trạng thái & quy trình; không tích Xem tất cả thì chỉ vào dự án mình là thành viên', actions: ['view', 'create', 'edit', 'delete', 'view_all'],
+      { key: 'project', label: 'Dự án', hint: 'Thông tin, thành viên, trạng thái & quy trình; không tích Xem tất cả thì chỉ vào dự án mình hoặc nhân viên mình quản lý trực tiếp là thành viên', actions: ['view', 'create', 'edit', 'delete', 'view_all'],
         actionLabels: { delete: 'Lưu trữ' }, actionHints: { view: 'Xem tab Thông tin dự án', delete: 'Lưu trữ / khôi phục dự án', view_all: 'Vào mọi dự án (không cần là thành viên); các quyền đang có áp dụng trên tất cả' } },
     ],
   },
@@ -297,7 +298,7 @@ export function canManageAccountPermissions(user: Pick<AuthUser, 'id' | 'is_admi
   return ACCOUNT_MANAGEMENT_PERMISSIONS.every((permission) => permissions.has(permission));
 }
 
-/** Tập quyền của user trong dự án; null nếu không vào được: không có ô quyền nào của phân hệ Dự án, hoặc không là thành viên, không có Dự án – Xem tất cả,
+/** Tập quyền của user trong dự án; null nếu không vào được: không có ô quyền nào của phân hệ Dự án, hoặc không là thành viên, không là quản lý trực tiếp của thành viên nào, không có Dự án – Xem tất cả,
  *  và dự án không liên kết với khách hàng / dự án của khách hàng mình phụ trách hoặc được xem. */
 export function projectPermissions(user: AuthUser, projectId: number): Set<Permission> | null {
   if (user.is_admin) return userPermissions(user);
@@ -306,7 +307,9 @@ export function projectPermissions(user: AuthUser, projectId: number): Set<Permi
   const m = get<{ role_id: number }>('SELECT role_id FROM project_members WHERE project_id = ? AND user_id = ?', projectId, user.id);
   // Phạm vi Tất cả dự án: vào mọi dự án, áp dụng quyền của tài khoản
   // Xem tất cả dự án, hoặc dự án sản xuất liên kết với khách hàng mình phụ trách: vào được, áp dụng quyền của tài khoản
-  if (!m) { const own = userPermissions(user); return own.has('project.view_all') || linkedProjectIds(user).includes(projectId) ? own : null; }
+  // Dự án nhân viên trực tiếp là thành viên: quản lý vào được, áp dụng quyền của quản lý
+  const managed = () => !!get(`SELECT 1 FROM project_members WHERE project_id = ? AND user_id IN ${inIds(reportIds(user.id))}`, projectId);
+  if (!m) { const own = userPermissions(user); return own.has('project.view_all') || managed() || linkedProjectIds(user).includes(projectId) ? own : null; }
   return userPermissions(user, m.role_id);
 }
 
@@ -349,7 +352,7 @@ export function accessibleProjectIds(user: AuthUser): number[] | 'all' {
   const perms = userPermissions(user);
   if (user.is_admin || perms.has('project.view_all')) return 'all';
   if (!hasProjectModule(perms)) return [];
-  const member = all<{ project_id: number }>('SELECT project_id FROM project_members WHERE user_id = ?', user.id).map((r) => r.project_id);
+  const member = all<{ project_id: number }>(`SELECT DISTINCT project_id FROM project_members WHERE user_id IN ${inIds(teamIds(user.id))}`).map((r) => r.project_id);
   return [...new Set([...member, ...linkedProjectIds(user)])];
 }
 
