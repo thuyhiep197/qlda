@@ -60,6 +60,8 @@ export const useWards = (province?: string | null) => useQuery<GeoWard[]>({
 export const useDepartments = () => useQuery<Department[]>({ queryKey: ['departments'], queryFn: () => api.get('/departments') });
 export const useCustomerNames = () => useQuery<Pick<Customer, 'id' | 'name'>[]>({ queryKey: ['customer-names'], queryFn: () => api.get('/customers/names') });
 export const useUsersBasic = () => useQuery<UserBasic[]>({ queryKey: ['users-basic'], queryFn: () => api.get('/users/basic') });
+/** Tài khoản đã khóa (họ tên, vị trí) — chỉ để ghi "(đã khóa)" và cho ô lọc, không để chọn mới */
+export const useLockedUsers = () => useQuery<Pick<UserBasic, 'id' | 'full_name' | 'positions'>[]>({ queryKey: ['users-locked'], queryFn: () => api.get('/users/locked') });
 export const useComponents = (key?: string) => useQuery<Component[]>({
   queryKey: ['components', key],
   queryFn: () => api.get(`/projects/${key}/components`),

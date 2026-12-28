@@ -154,6 +154,8 @@ export interface StaffMember {
   /** Quản lý trực tiếp (một nhân sự khác) */
   manager_id?: number | null;
   manager_name?: string | null;
+  /** Quản lý đã khóa tài khoản */
+  manager_locked?: number | null;
 }
 
 export interface ProjectSummary {

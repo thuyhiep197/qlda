@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, qs, refreshAll } from '../api';
-import { can, useComponents, useIssueModal, useMe, useProject, useProjects, useSprints, useUsersBasic, useVersions } from '../hooks';
+import { can, useComponents, useIssueModal, useMe, useProject, useLockedUsers, useProjects, useSprints, useUsersBasic, useVersions } from '../hooks';
 import { typeOptions } from '../issue-type-options';
 import type { Issue, IssueDetail as TIssueDetail, IssueType, Priority, SubType, Worklog } from '../types';
 import { FIELD_LABELS, fmtDate, fmtDateTime, fmtDuration, fmtSize, isOverdue, PRIORITIES, PRIORITY_LABELS, PROJECT_STATUSES, timeAgo, RELEASES_ENABLED, today, TYPE_LABELS } from '../util';
-import { projectDevOptions } from '../people';
+import { activeChoices, lockedLabel, projectDevOptions } from '../people';
+import { assigneeChoices } from '../issue-filter-defaults';
 import { Avatar, Markdown, Modal, PriorityIcon, SideBadge, Spinner, StatusBadge, toast, toastError, TypeIcon } from './ui';
 import { InlineText, LabelsInput, DateInput } from './fields';
 import { MentionTextarea } from './MentionTextarea';
@@ -49,6 +50,7 @@ export function IssueDetailView({ issueKey, onClose }: { issueKey: string; onClo
   });
   const { data: project } = useProject(issue?.project_key);
   const { data: allUsers } = useUsersBasic();
+  const { data: lockedUsers } = useLockedUsers();
   const { data: sprints } = useSprints(issue?.project_key, 'future,active');
   const { data: versions } = useVersions(issue?.project_key);
   const { data: components } = useComponents(issue?.project_key);
@@ -93,7 +95,7 @@ export function IssueDetailView({ issueKey, onClose }: { issueKey: string; onClo
   // Dev phụ trách chỉ chọn trong nhân sự Dev của dự án; giữ người đang chọn nếu đã bị gỡ khỏi dự án
   const devOptions = projectDevOptions(allUsers, project?.dev_ids ?? []);
   if (issue.dev_id && !devOptions.some((s) => s.id === issue.dev_id))
-    devOptions.unshift({ id: issue.dev_id, username: '', full_name: issue.dev_name ?? `#${issue.dev_id}` });
+    devOptions.unshift({ id: issue.dev_id, username: '', full_name: lockedUsers?.some((u) => u.id === issue.dev_id) ? lockedLabel(issue.dev_name ?? '') : issue.dev_name ?? `#${issue.dev_id}` });
 
 
   const save = async (data: Record<string, unknown>) => {
@@ -486,7 +488,7 @@ export function IssueDetailView({ issueKey, onClose }: { issueKey: string; onClo
               <SearchSelect value={issue.assignee_id ?? ''} disabled={!canAssign}
                 onChange={(e) => save({ assignee_id: e.target.value ? Number(e.target.value) : null })}>
                 <option value="">— Chưa giao —</option>
-                {project?.members.filter((m) => canAssign || m.id === issue.assignee_id)
+                {assigneeChoices(project?.members ?? [], issue).filter((m) => canAssign || m.id === issue.assignee_id)
                   .map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
               </SearchSelect>
               {canAssign && issue.assignee_id !== me?.id && project?.members.some((m) => m.id === me?.id) &&
@@ -556,7 +558,7 @@ export function IssueDetailView({ issueKey, onClose }: { issueKey: string; onClo
               <div className="row gap-xs">
                 <select value={issue.ba_id ?? ''} disabled={!canEdit} onChange={(e) => save({ ba_id: e.target.value ? Number(e.target.value) : null })}>
                   <option value="">{issue.component_default_lead_name ? `Theo mô-đun (${issue.component_default_lead_name})` : '— Chưa có —'}</option>
-                  {[...(project?.members ?? [])].sort((a, b) => Number(!/BA/i.test(a.role_name || '')) - Number(!/BA/i.test(b.role_name || '')))
+                  {activeChoices(project?.members, issue.ba_id).sort((a, b) => Number(!/BA/i.test(a.role_name || '')) - Number(!/BA/i.test(b.role_name || '')))
                     .map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.role_name ? ` (${m.role_name})` : ''}</option>)}
                 </select>
                 <SideBadge side={issue.component_side} />

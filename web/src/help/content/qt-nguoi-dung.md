@@ -65,6 +65,7 @@ Khi đã chọn phòng ban thì phải tích ít nhất một vị trí. Chọn 
 
 1. Bấm biểu tượng **Khóa tài khoản** (ổ khóa) → xác nhận.
 2. Người dùng không đăng nhập được nữa. Tài khoản và dữ liệu vẫn giữ nguyên (không xóa).
+3. Người đó không còn trong các ô chọn người và không hiện trên sơ đồ [Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su), nhưng vẫn thuộc phòng ban cũ; người quản lý trực tiếp vẫn xem được khách hàng, dự án, công việc của họ. Chỗ nào đang gắn với họ thì ghi tên kèm **(đã khóa)**.
 
 Dùng khi nhân sự nghỉ việc hoặc nghi tài khoản bị lộ. Bạn không tự khóa tài khoản của chính mình được.
 :::

@@ -152,7 +152,7 @@ r.post('/:key/clone', (req, res) => {
   const summary = String(b.summary || `Bản sao - ${row.summary}`).slice(0, 255);
   const copy = (src: IssueRow, over: Record<string, unknown>) => {
     const sprint = src.sprint_id ? get<{ state: string }>('SELECT state FROM sprints WHERE id = ?', src.sprint_id) : null;
-    const assigneeOk = src.assignee_id && get('SELECT 1 FROM project_members WHERE project_id = ? AND user_id = ?', src.project_id, src.assignee_id);
+    const assigneeOk = src.assignee_id && get('SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.is_active = 1', src.project_id, src.assignee_id);
     return createIssue(req.user, src.project_id, perms, {
       type: src.type, summary: src.summary, description: src.description, note: src.note, priority: src.priority, dev_id: src.dev_id,
       // Giữ người thực hiện cần quyền Giao việc; giữ sprint cần quyền Sửa Backlog — không có thì để trống

@@ -3,6 +3,7 @@ import type { Issue, Project } from '../types';
 import { HEALTH_LABELS, issueHealth, TYPE_LABELS, type Health } from '../util';
 import { Avatar, MoreFilters } from './ui';
 import { useComponents } from '../hooks';
+import { filterChoices } from '../people';
 import { defaultAssignees } from '../issue-filter-defaults';
 import { SearchSelect } from './SearchSelect';
 
@@ -55,11 +56,12 @@ export function FilterBar({ project, filters, setFilters, epics, defaultAssignee
   });
   const active = filters.q || filters.assignees.length || filters.epic || filters.type || filters.label || filters.component || filters.owner || filters.status || filters.health;
   const { data: components } = useComponents(project.key);
+  const people = filterChoices(project.members);
   return (
     <div className="filter-bar">
       <input className="filter-search" placeholder="Tìm trong bảng…" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
       <div className="avatar-filter">
-        {project.members.map((m) => (
+        {people.map((m) => (
           <button key={m.id} className={filters.assignees.includes(m.id) ? 'on' : ''} onClick={() => toggle(m.id)} title={m.full_name}>
             <Avatar name={m.full_name} src={m.avatar_url} size={28} />
           </button>
@@ -71,12 +73,12 @@ export function FilterBar({ project, filters, setFilters, epics, defaultAssignee
           onChange={(e) => setFilters({ ...filters, assignees: e.target.value ? [e.target.value === 'none' ? 'none' : Number(e.target.value)] : [] })}>
           <option value="">Người thực hiện</option>
           <option value="none">— Chưa giao —</option>
-          {project.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          {people.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </SearchSelect>
         <SearchSelect value={filters.owner} className={filters.owner ? 'filter-on' : ''} onChange={(e) => setFilters({ ...filters, owner: e.target.value })}>
           <option value="">Người phụ trách (BA)</option>
           <option value="none">— Chưa có —</option>
-          {project.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          {people.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </SearchSelect>
         {epics && (
           <select value={filters.epic} className={filters.epic ? 'filter-on' : ''} onChange={(e) => setFilters({ ...filters, epic: e.target.value })}>

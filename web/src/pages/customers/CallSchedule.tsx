@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, Pencil, PhoneCall, PhoneMissed, Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../../api';
-import { useMe, useUsersBasic } from '../../hooks';
+import { useLockedUsers, useMe, useUsersBasic } from '../../hooks';
+import { keepLocked } from '../../people';
 import { useCan } from './manage';
 import type { CustomerCall } from '../../types';
 import { fmtDate, today } from '../../util';
@@ -17,12 +18,13 @@ const refresh = (customerId: number) => Promise.all([refreshCustomer(customerId)
 /** Ô đặt lịch: ngày gọi, người gọi (chỉ người tham gia dự án; mặc định mình), ghi chú */
 function CallFields({ d, setD, members }: { d: CallDraft; setD: (d: CallDraft) => void; members: number[] }) {
   const { data: users } = useUsersBasic();
+  const { data: locked } = useLockedUsers();
   return (
     <>
       <div className="row gap-sm">
         <DateInput required value={d.call_date} onChange={(call_date) => setD({ ...d, call_date })} label="Ngày gọi" />
         <SearchSelect className="grow" value={d.assignee_id} onChange={(e) => setD({ ...d, assignee_id: e.target.value })} aria-label="Người gọi">
-          {users?.filter((u) => members.includes(u.id) || String(u.id) === d.assignee_id).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
+          {keepLocked((users ?? []).filter((u) => members.includes(u.id) || String(u.id) === d.assignee_id), locked, [Number(d.assignee_id)]).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
         </SearchSelect>
       </div>
       <input placeholder="Ghi chú: gọi để làm gì…" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} aria-label="Ghi chú lịch gọi" />
@@ -129,11 +131,14 @@ function EditCall({ k, customerId, members, onDone }: { k: CustomerCall; custome
   );
 }
 
-/** Xác nhận Đã gọi / Chưa gọi được: kết quả cuộc gọi; tích "Đặt lịch kế tiếp" để hẹn ngày gọi tiếp (người gọi mặc định như lịch này) */
+/** Xác nhận Đã gọi / Chưa gọi được: kết quả cuộc gọi; tích "Đặt lịch kế tiếp" để hẹn ngày gọi tiếp (người gọi mặc định như lịch này; người đó đã khóa tài khoản thì mặc định là mình) */
 function ConfirmCall({ k, status, customerId, members, onDone }: { k: CustomerCall; status: 'done' | 'failed'; customerId: number; members: number[]; onDone: () => void }) {
   const [result, setResult] = useState('');
   const [hasNext, setHasNext] = useState(status === 'failed');
-  const [next, setNext] = useState<CallDraft>({ call_date: '', assignee_id: k.assignee_id ? String(k.assignee_id) : '', note: k.note ?? '' });
+  const { data: me } = useMe();
+  const { data: locked } = useLockedUsers();
+  const [draft, setNext] = useState<CallDraft>({ call_date: '', assignee_id: k.assignee_id ? String(k.assignee_id) : '', note: k.note ?? '' });
+  const next = locked?.some((l) => String(l.id) === draft.assignee_id) ? { ...draft, assignee_id: me && members.includes(me.id) ? String(me.id) : '' } : draft;
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();

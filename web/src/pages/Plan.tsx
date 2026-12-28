@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, ListTree, Plus, SquareKanban, X } from 'lucide-react';
 import { api, qs, refreshAll } from '../api';
-import { useIssueModal, useMe, can } from '../hooks';
+import { useIssueModal, useLockedUsers, useMe, can } from '../hooks';
 import type { Issue, SubType } from '../types';
 import { fmtDate, today as todayStr, TYPE_LABELS, canMove, statusesFor } from '../util';
 import { Avatar, Empty, FlagMark, Spinner, StatusBadge, TypeIcon, MoreFilters, toast, toastError } from '../components/ui';
@@ -10,6 +10,7 @@ import { useProjectCtx } from './ProjectLayout';
 import { PlanKanban } from '../components/PlanKanban';
 import CreateIssueModal, { CreateEpicButton } from '../components/CreateIssueModal';
 import { InlineAssignee } from '../components/InlineAssignee';
+import { filterChoices } from '../people';
 import { planAssignees } from '../issue-filter-defaults';
 import { countDone, dropDoneRows, filterPlanTree, filterTreeKeepingMatchingRoots, orCreated, orphanGroupStatus, planMatchedIds, selectableRows, selectedVisibleIssues, toggleAllVisible } from '../plan-filter';
 import { BulkBar } from '../components/BulkBar';
@@ -166,6 +167,7 @@ export default function Plan() {
   const [q, setQ] = useState('');
   // '' = Người thực hiện: không lọc, hiện mọi việc kể cả việc chưa giao
   const [assignee, setAssignee] = useState('');
+  const { data: locked } = useLockedUsers();
   const [owner, setOwner] = useState('');
   const [epic, setEpic] = useState('');
   const [type, setType] = useState('');
@@ -281,7 +283,7 @@ export default function Plan() {
   const counts = (lvl: number) => all.filter((r) => r.level === lvl && r.issue.id > 0).length;
   const hCount = (h: Health) => all.filter((r) => r.level > 0 && r.health === h).length;
   const uniq = (v: (string | null | undefined)[]) => [...new Set(v.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'vi'));
-  const assignees = planAssignees(all.flatMap((r) => (r.issue.id > 0 && r.issue.assignee_id != null ? [{ id: r.issue.assignee_id, full_name: r.issue.assignee_name ?? '' }] : [])), me);
+  const assignees = filterChoices(planAssignees(all.flatMap((r) => (r.issue.id > 0 && r.issue.assignee_id != null ? [{ id: r.issue.assignee_id, full_name: r.issue.assignee_name ?? '' }] : [])), me), locked);
   const owners = uniq(all.map((r) => r.owner));
   const statuses = project.statuses.map((x) => x.name).filter((n) => all.some((r) => r.issue.status_name === n));
   const types = (['story', 'task', 'bug'] as const).filter((t) => all.some((r) => r.level === 1 && r.issue.type === t));

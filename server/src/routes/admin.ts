@@ -67,6 +67,13 @@ r.get('/users/basic', (_req, res) => {
   res.json(users.map((u: any) => { const { avatar, ...user } = u; return { ...user, positions: (u.positions ?? '').split(',').filter(Boolean), position_codes: positionCodes(u.positions), department_code: primaryCode(u.positions), avatar_url: avatarUrl(avatar) }; }));
 });
 
+/** Tài khoản đã khóa (chỉ họ tên, vị trí): ghi "(đã khóa)" cạnh người đang được chọn từ trước và trong ô lọc — không dùng để chọn mới */
+r.get('/users/locked', (_req, res) => {
+  res.json(all<any>(`SELECT u.id, u.full_name, u.positions FROM users u LEFT JOIN roles r ON r.id = u.default_role_id
+    WHERE u.is_active = 0 AND u.is_admin = 0 AND COALESCE(r.is_admin, 0) = 0 ORDER BY u.full_name`)
+    .map((u) => ({ ...u, positions: (u.positions ?? '').split(',').filter(Boolean) })));
+});
+
 function memberships(userId: number) {
   return all(`SELECT pm.project_id, p.key AS project_key, p.name AS project_name, pm.role_id, r.name AS role_name
     FROM project_members pm JOIN projects p ON p.id = pm.project_id JOIN roles r ON r.id = pm.role_id

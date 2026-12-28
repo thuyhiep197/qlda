@@ -27,6 +27,8 @@ Mã vị trí (KD, AM, BA, DEV, Tester, HC, BGĐ) hiện cạnh tên người tr
 
 Sơ đồ phòng ban chỉ hiện khi có quyền **Phòng ban – Xem**; danh sách người chỉ hiện khi có **Nhân sự – Xem** (chỉ có Nhân sự – Xem thì thấy danh sách nhân sự kèm tên phòng ban, không có sơ đồ). Cuối trang có ô **Tài khoản chưa xếp phòng ban** liệt kê những tài khoản chưa thuộc phòng nào.
 
+Tài khoản **đã khóa** không hiện trên sơ đồ và không tính vào số nhân sự, nhưng vẫn thuộc phòng ban cũ. Xem hoặc đổi phòng ban của họ ở [Người dùng](/help/qt-nguoi-dung).
+
 ## Vị trí theo phòng ban
 
 Mỗi phòng chỉ cho chọn một số vị trí (nhóm con dùng chung bộ vị trí của phòng chứa nó):

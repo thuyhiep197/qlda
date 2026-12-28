@@ -1,3 +1,4 @@
+import { activeChoices } from '../people';
 import { useRef, useState } from 'react';
 import { api, errMsg, refreshAll } from '../api';
 import { can, useComponents, useIssueModal, useSprints, useVersions } from '../hooks';
@@ -225,7 +226,8 @@ async function downloadTemplate(project: Project, sprintNames: string[], version
   head.height = 22;
   COLUMNS.forEach((c, i) => { head.getCell(i + 1).note = c.note; });
 
-  const member = project.members[0];
+  const members = activeChoices(project.members);
+  const member = members[0];
   const who = member ? `${member.full_name} (${member.username})` : '';
   const sprint = project.type === 'scrum' ? sprintNames[0] ?? '' : '';
   const d = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -245,7 +247,7 @@ async function downloadTemplate(project: Project, sprintNames: string[], version
   const listCols: [Key, string[]][] = [
     ['type', Object.values(TYPE_LABELS)],
     ['priority', ['Khẩn cấp', 'Cao', 'Trung bình', 'Thấp', 'Rất thấp']],
-    ['assignee', project.members.map((m) => `${m.full_name} (${m.username})`)],
+    ['assignee', members.map((m) => `${m.full_name} (${m.username})`)],
     ['sprint', project.type === 'scrum' ? sprintNames : []],
     ['status', project.statuses.map((s) => s.name)],
     ['version', versionNames],

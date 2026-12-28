@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FolderPlus, Pencil, Plus, Search, Trash2, UserRound } from 'lucide-react';
 import { api, refreshAll } from '../api';
-import { hasPerm, useDepartments, useMe, useStaff, useUsersBasic } from '../hooks';
+import { hasPerm, useDepartments, useLockedUsers, useMe, useStaff, useUsersBasic } from '../hooks';
 import type { Department, StaffMember, StaffPosition } from '../types';
 import { fold } from '../customer-filter';
 import { STAFF_POSITION_LABELS } from '../util';
 import { Modal, Spinner, toast, toastError } from '../components/ui';
+import { lockedLabel } from '../people';
 import { HelpButton } from '../help/HelpMenu';
 
 const posLabel = (p: string) => STAFF_POSITION_LABELS.find((x) => x.key === p);
@@ -97,7 +98,7 @@ export default function AdminOrg() {
         {canDep.create && <button className="btn" onClick={() => setEditDep({ parent_id: deps.find((d) => !d.parent_id)?.id ?? null })}>+ Thêm phòng ban</button>}
         {canStaff.create && <button className="btn btn-primary" onClick={() => setEditStaff({ positions: '' })}>+ Xếp người vào phòng</button>}
       </div>
-      <p className="muted small">Nhân sự là tài khoản người dùng (tạo ở Quản trị → Người dùng). Mỗi người thuộc một phòng ban, có vị trí (BGĐ, KD, AM, BA/PM, Dev, Tester, HC). Vị trí quyết định người đó được chọn ở vai trò nào: Sale, AM của khách hàng; BA/PM, Dev, Tester, AM của dự án. Mã vị trí hiện cạnh tên trong hành trình khách hàng.</p>
+      <p className="muted small">Nhân sự là tài khoản người dùng (tạo ở Quản trị → Người dùng); tài khoản đã khóa không hiện ở đây. Mỗi người thuộc một phòng ban, có vị trí (BGĐ, KD, AM, BA/PM, Dev, Tester, HC). Vị trí quyết định người đó được chọn ở vai trò nào: Sale, AM của khách hàng; BA/PM, Dev, Tester, AM của dự án. Mã vị trí hiện cạnh tên trong hành trình khách hàng.</p>
       {seeDeps ? <div className="org-tree">{children(null).map((d) => tree(d, 0))}</div>
         : seeStaff && <div className="org-card"><div className="org-staff">
           {(staffList ?? []).filter(match).map((x) => <div key={x.id}>
@@ -128,7 +129,7 @@ function StaffRow({ x, onEdit, onDelete }: { x: StaffMember; onEdit?: () => void
       <UserRound size={14} className="muted" />
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="ellipsis">{x.full_name}{x.note && <span className="muted small"> ({x.note})</span>}</div>
-        {x.manager_name && <div className="muted small ellipsis">Quản lý: {x.manager_name}</div>}
+        {x.manager_name && <div className="muted small ellipsis">Quản lý: {x.manager_locked ? lockedLabel(x.manager_name) : x.manager_name}</div>}
         <div className="row gap-xs" style={{ flexWrap: 'wrap' }}>
           {x.positions.split(',').filter(Boolean).map((p) => <span key={p} className="unit-chip">{posLabel(p)?.code ?? p}</span>)}
           {x.username && <span className="muted small">@{x.username}</span>}
@@ -174,6 +175,9 @@ function DepModal({ d, deps, onClose }: { d: Partial<Department>; deps: Departme
 function StaffModal({ x, deps, onClose }: { x: Partial<StaffMember>; deps: Department[]; onClose: () => void }) {
   const { data: users } = useUsersBasic();
   const { data: staff } = useStaff();
+  // Quản lý hiện tại đã khóa tài khoản: vẫn hiện để không bị bỏ mất khi lưu, người khác thì không chọn được
+  const { data: locked } = useLockedUsers();
+  const lockedManager = locked?.find((l) => l.id === x.manager_id);
   const depOf = (id: string) => deps.find((x2) => String(x2.id) === id);
   // Phòng cấp phòng (con trực tiếp của Ban Giám đốc) chứa một phòng ban / nhóm — để xếp người cùng phòng lên trước
   const depRoot = (id: number | null | undefined): number | null => {
@@ -234,6 +238,7 @@ function StaffModal({ x, deps, onClose }: { x: Partial<StaffMember>; deps: Depar
         <label className="field"><span>Quản lý</span>
           <select value={d.manager_id} onChange={(e) => setD({ ...d, manager_id: e.target.value })}>
             <option value="">— Không có —</option>
+            {lockedManager && <option value={lockedManager.id}>{lockedLabel(lockedManager.full_name)}</option>}
             {/* Người cùng phòng lên trước; không chọn được chính mình */}
             {[...(staff ?? [])].filter((m) => m.id !== x.id)
               .sort((a, b) => Number(depRoot(b.department_id) === depRoot(Number(d.department_id) || null)) - Number(depRoot(a.department_id) === depRoot(Number(d.department_id) || null)) || a.full_name.localeCompare(b.full_name, 'vi'))

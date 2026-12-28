@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { hasPerm, useMe, useUsersBasic } from '../hooks';
+import { hasPerm, useLockedUsers, useMe, useUsersBasic } from '../hooks';
+import { keepLocked } from '../people';
 import type { CustomerTask } from '../types';
 import { overdueDays } from '../customer-filter';
 import { filterTasks, NO_TASK_FILTER, shortDescription, TASK_DATES, TASK_PERIODS, type TaskFilter } from '../task-filter';
@@ -141,6 +142,7 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
   const { data: targets } = useQuery<Target[]>({ queryKey: ['tasks', 'targets'], queryFn: () => api.get('/tasks/targets'), enabled: !task && !at });
   const customers = at ? [{ ...at.customer, projects: at.projects }] : targets;
   const { data: users } = useUsersBasic();
+  const { data: locked } = useLockedUsers();
   const [d, setD] = useState({
     customer_id: String(task?.customer_id ?? at?.customer.id ?? ''), sales_project_id: String(task?.sales_project_id ?? at?.projectId ?? ''), title: task?.title ?? '', description: task?.description ?? '', status: task?.status ?? 'todo',
     assignee_id: String(task?.assignee_id ?? ''), start_date: task?.start_date ?? '', due_date: task?.due_date ?? '',
@@ -158,7 +160,7 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
   const { data: project } = useQuery<{ member_ids: number[] }>({ queryKey: ['sales-project', d.sales_project_id], enabled: otherProject,
     queryFn: () => api.get(`/customers/${d.customer_id}/projects/${d.sales_project_id}`) });
   const members = !at ? targetMembers : otherProject ? project?.member_ids : at.members;
-  const people = !ready ? [] : (users ?? []).filter((u) => members?.includes(u.id) || u.id === task?.assignee_id);
+  const people = !ready ? [] : keepLocked((users ?? []).filter((u) => members?.includes(u.id) || u.id === task?.assignee_id), locked, [task?.assignee_id]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidates, personLabel, projectDevOptions, suggestPlacement } from './people';
+import { activeChoices, candidates, filterChoices, keepLocked, personLabel, projectDevOptions, suggestPlacement } from './people';
 
 // Hai tài khoản cùng họ tên ở hai phòng — hiện kèm phòng ban để phân biệt
 const users = [
@@ -35,4 +35,16 @@ test('creating an account suggests the department and position of its group', ()
   assert.deepEqual(suggestPlacement('Ban Giám Đốc', deps), { department_id: 1, positions: ['bgd'] });
   assert.equal(suggestPlacement('BA Lead', deps), null);
   assert.equal(suggestPlacement('Dev', deps), null); // không có phòng Dev trong sơ đồ → không gợi ý
+});
+
+test('locked accounts: not offered, but the one already chosen stays marked; filters keep them last', () => {
+  const members = [{ id: 1, full_name: 'An', is_active: 0 }, { id: 2, full_name: 'Bình', is_active: 1 }];
+  assert.deepEqual(activeChoices(members).map((m) => m.full_name), ['Bình']);
+  assert.deepEqual(activeChoices(members, 1).map((m) => m.full_name), ['An (đã khóa)', 'Bình']);
+  assert.deepEqual(activeChoices(undefined, 1), []);
+  const active = [{ id: 2, full_name: 'Bình' }], locked = [{ id: 1, full_name: 'An' }, { id: 3, full_name: 'Chi' }];
+  assert.deepEqual(keepLocked(active, locked, [1, null]).map((m) => m.full_name), ['Bình', 'An (đã khóa)']);
+  assert.deepEqual(keepLocked(active, locked, [2]).map((m) => m.id), [2]);
+  assert.deepEqual(filterChoices(members).map((m) => m.full_name), ['Bình', 'An (đã khóa)']);
+  assert.deepEqual(filterChoices([locked[0], active[0]], locked).map((m) => m.full_name), ['Bình', 'An (đã khóa)']);
 });

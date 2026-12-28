@@ -37,8 +37,9 @@ export const journeySteps = (salesProjectId: number) => {
   return steps;
 };
 
-const activeUser = (id: number | null) => {
-  if (id && !get('SELECT 1 FROM users WHERE id = ? AND is_active = 1', id)) throw badRequest('Người phụ trách không hợp lệ');
+/** Người được chọn phải đang hoạt động; before: người đang được giao từ trước thì giữ được dù đã khóa tài khoản */
+const activeUser = (id: number | null, before: number | null = null) => {
+  if (id && id !== before && !get('SELECT 1 FROM users WHERE id = ? AND is_active = 1', id)) throw badRequest('Người phụ trách không hợp lệ');
   return id;
 };
 
@@ -179,7 +180,7 @@ r.patch('/:id/journey/:sid', (req, res) => {
   const b = req.body || {};
   const status = b.status !== undefined ? String(b.status) : s.status;
   if (!(STEP_STATUSES as readonly string[]).includes(status)) throw badRequest('Trạng thái không hợp lệ');
-  const assignee = b.assignee_id !== undefined ? activeUser(b.assignee_id ? Number(b.assignee_id) : null) : s.assignee_id;
+  const assignee = b.assignee_id !== undefined ? activeUser(b.assignee_id ? Number(b.assignee_id) : null, s.assignee_id) : s.assignee_id;
   requireMembers(c.id, s.sales_project_id, [assignee], [s.assignee_id]);
   const due = b.due_date !== undefined ? (String(b.due_date || '').trim() || null) : s.due_date;
   if (due && (!/^\d{4}-\d{2}-\d{2}$/.test(due) || Number.isNaN(Date.parse(due)))) throw badRequest('Hạn không hợp lệ');
@@ -196,8 +197,8 @@ r.patch('/:id/journey/:sid', (req, res) => {
   // Người phối hợp: thay cả danh sách; người mới được thêm nhận thông báo
   if (Array.isArray(b.supporter_ids)) {
     const ids = [...new Set(b.supporter_ids.map(Number).filter((n: number) => n > 0))] as number[];
-    ids.forEach((id) => activeUser(id));
     const before = new Set(all<{ user_id: number }>('SELECT user_id FROM journey_step_supporters WHERE step_id = ?', s.id).map((x) => x.user_id));
+    ids.filter((id) => !before.has(id)).forEach((id) => activeUser(id));
     requireMembers(c.id, s.sales_project_id, ids, [...before]);
     tx(() => {
       run('DELETE FROM journey_step_supporters WHERE step_id = ?', s.id);
@@ -307,7 +308,7 @@ r.patch('/:id/calls/:kid', (req, res) => {
   const { k, sp } = loadCall(req, c.id, 'ctalk.create');
   if (k.status !== 'planned') throw badRequest('Lịch gọi đã xác nhận, không sửa được');
   const v = check(() => cleanCall({ ...k, ...req.body }));
-  const assignee = activeUser(v.assignee_id ?? k.assignee_id ?? req.user.id)!;
+  const assignee = activeUser(v.assignee_id ?? k.assignee_id ?? req.user.id, k.assignee_id)!;
   requireMembers(c.id, sp.id, [assignee], [k.assignee_id]);
   run('UPDATE customer_calls SET call_date = ?, assignee_id = ?, note = ?, pinged_on = ?, updated_at = ? WHERE id = ?',
     v.call_date, assignee, v.note, v.call_date === k.call_date ? k.pinged_on : null, now(), k.id);
@@ -321,9 +322,11 @@ r.post('/:id/calls/:kid/confirm', (req, res) => {
   const { k, sp } = loadCall(req, c.id, 'ctalk.create');
   if (k.status !== 'planned') throw badRequest('Lịch gọi này đã được xác nhận');
   const v = check(() => cleanCallConfirm(req.body || {}));
+  // Lịch kế tiếp mặc định cùng người gọi; người đó đã khóa tài khoản → người đang xác nhận
+  const caller = get('SELECT 1 FROM users WHERE id = ? AND is_active = 1', k.assignee_id) ? k.assignee_id : null;
   const next = tx(() => {
     run('UPDATE customer_calls SET status = ?, result = ?, done_at = ?, done_by = ?, updated_at = ? WHERE id = ?', v.status, v.result, now(), req.user.id, now(), k.id);
-    return v.next ? addCall(req, c, sp, { ...v.next, assignee_id: v.next.assignee_id ?? k.assignee_id }, [k.assignee_id]) : null;
+    return v.next ? addCall(req, c, sp, { ...v.next, assignee_id: v.next.assignee_id ?? caller }, [k.assignee_id]) : null;
   });
   res.json({ ok: true, next_id: next });
 });
@@ -375,7 +378,7 @@ export function createTask(user: AuthUser, c: { id: number; name: string }, spId
 /** Sửa công việc t (đã kiểm tra quyền, phạm vi) */
 export function updateTask(user: AuthUser, t: any, body: any) {
   const v = check(() => cleanTask({ ...t, ...body }));
-  activeUser(v.assignee_id);
+  activeUser(v.assignee_id, t.assignee_id);
   requireMembers(t.customer_id, t.sales_project_id, [v.assignee_id], [t.assignee_id]);
   const doneAt = v.status === 'done' ? t.done_at ?? now() : null;
   run('UPDATE customer_tasks SET title = ?, description = ?, assignee_id = ?, start_date = ?, due_date = ?, status = ?, updated_at = ?, done_at = ? WHERE id = ?',

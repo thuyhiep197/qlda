@@ -5,7 +5,7 @@ import { can, useComponents, useIssueModal, useProject, useProjects, useSprints,
 import { Plus } from 'lucide-react';
 import type { Issue, IssueType, Priority } from '../types';
 import { PRIORITIES, PRIORITY_LABELS, TYPE_LABELS, typeTip } from '../util';
-import { projectDevOptions } from '../people';
+import { activeChoices, projectDevOptions } from '../people';
 import { Modal, toast, toastError, TypeIcon } from './ui';
 
 const TYPE_HINTS: Record<IssueType, string> = {
@@ -156,7 +156,7 @@ export default function CreateIssueModal({ projectKey, defaults, onClose, onCrea
           <span>Người thực hiện</span>
           <SearchSelect value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             <option value="">— Chưa giao —</option>
-            {project?.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+            {activeChoices(project?.members).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
           </SearchSelect>
         </label>}
         <label className="field">

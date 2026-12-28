@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Search } from 'lucide-react';
-import { useUsersBasic } from '../hooks';
+import { useLockedUsers, useUsersBasic } from '../hooks';
+import { keepLocked } from '../people';
+import type { UserBasic } from '../types';
 import { fold } from '../customer-filter';
 
 /**
@@ -11,6 +13,7 @@ export function UserPickerPopover({ value, multi, prefer, only, onChange, onClos
   value: number[]; multi?: boolean; prefer?: string | null; only?: number[]; onChange: (ids: number[]) => void; onClose: () => void;
 }) {
   const { data: users } = useUsersBasic();
+  const { data: locked } = useLockedUsers();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(value);
   const box = useRef<HTMLDivElement>(null);
@@ -27,7 +30,8 @@ export function UserPickerPopover({ value, multi, prefer, only, onChange, onClos
     if (!multi) { onChange(sel[0] === id ? [] : [id]); onClose(); return; }
     setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
   };
-  const list = (users ?? []).filter((u) => !only || only.includes(u.id)).filter((u) => !q.trim() || fold(`${u.full_name} ${u.username} ${u.department_name ?? ''} ${(u.position_codes ?? []).join(' ')}`).includes(fold(q.trim())));
+  // Người đang được chọn mà đã khóa vẫn hiện để bỏ chọn được
+  const list = (keepLocked((users ?? []).filter((u) => !only || only.includes(u.id)), locked, value) as UserBasic[]).filter((u) => !q.trim() || fold(`${u.full_name} ${u.username ?? ''} ${u.department_name ?? ''} ${(u.position_codes ?? []).join(' ')}`).includes(fold(q.trim())));
   // Người có vị trí theo quy trình (VD KD, BA) lên đầu; sau đó theo thứ tự phòng ban trong sơ đồ tổ chức
   const fits = (u: (typeof list)[number]) => (u.position_codes ?? []).some((c) => preferred.includes(c.toUpperCase()));
   list.sort((a, b) => Number(fits(b)) - Number(fits(a)) || (a.department_order ?? 99) - (b.department_order ?? 99) || a.full_name.localeCompare(b.full_name, 'vi'));

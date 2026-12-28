@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api, qs, refreshAll } from '../api';
-import { can, useComponents, useIssueModal, useMe, useProject, useProjects, useSprints, useUsersBasic, useVersions, hasPerm } from '../hooks';
+import { can, useComponents, useIssueModal, useLockedUsers, useMe, useProject, useProjects, useSprints, useUsersBasic, useVersions, hasPerm } from '../hooks';
 import { canBulk } from '../bulk-actions';
 import type { Issue, SavedFilter } from '../types';
 import { CATEGORY_LABELS, fmtDate, fmtDuration, isOverdue, PRIORITIES, PRIORITY_LABELS, RELEASES_ENABLED, TYPE_LABELS, HEALTH_LABELS, issueHealth, type Health } from '../util';
-import { projectDevOptions } from '../people';
+import { filterChoices, projectDevOptions } from '../people';
 import { Empty, FlagMark, Modal, PriorityIcon, Spinner, StatusBadge, toast, toastError, TypeIcon, HelpTip, MoreFilters } from '../components/ui';
 import { EpicTag } from '../components/IssueRow';
 import { ImportButton } from '../components/ImportIssues';
@@ -28,6 +28,9 @@ export default function IssueList() {
   const { data: projects } = useProjects();
   const { data: project } = useProject(projectKey || undefined);
   const { data: users } = useUsersBasic();
+  // Ô lọc giữ người đã khóa (xếp cuối, ghi "(đã khóa)") để tìm việc cần bàn giao
+  const { data: locked } = useLockedUsers();
+  const everyone = [...(users ?? []), ...(locked ?? [])];
   const { data: sprints } = useSprints(projectKey || undefined);
   const { data: versions } = useVersions(projectKey || undefined);
   const { data: components } = useComponents(projectKey || undefined);
@@ -132,7 +135,7 @@ export default function IssueList() {
           <option value="all">Mọi người thực hiện</option>
           <option value="me">Tôi</option>
           <option value="none">Chưa giao</option>
-          {(project?.members ?? users ?? []).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          {filterChoices<{ id: number; full_name: string; is_active?: number }>(project?.members ?? everyone, locked).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </SearchSelect>
         <select value={catParam ?? (filter.statusCategory ? 'todo,inprogress' : 'all')} onChange={(e) => set('statusCategory', e.target.value === 'todo,inprogress' ? '' : e.target.value)}
           className={catParam && catParam !== 'todo,inprogress' ? 'filter-on' : ''}>
@@ -187,13 +190,13 @@ export default function IssueList() {
             <SearchSelect value={filter.ba || ''} onChange={(e) => set('ba', e.target.value)}>
               <option value="">Mọi BA phụ trách</option>
               <option value="me">BA phụ trách: tôi</option>
-              {[...new Map(components!.filter((c) => c.lead_id).map((c) => [c.lead_id, c.lead_name])).entries()].map(([id, name]) => <option key={id} value={String(id)}>{name}</option>)}
+              {filterChoices([...new Map(components!.filter((c) => c.lead_id).map((c) => [c.lead_id, c.lead_name])).entries()].map(([id, name]) => ({ id: id!, full_name: name ?? '' })), locked).map((m) => <option key={m.id} value={String(m.id)}>{m.full_name}</option>)}
             </SearchSelect>
           )}
           <SearchSelect value={filter.dev || ''} onChange={(e) => set('dev', e.target.value)}>
             <option value="">Mọi Dev phụ trách</option>
             <option value="none">Chưa có Dev phụ trách</option>
-            {projectDevOptions(users, projectKey ? (project?.dev_ids ?? []) : undefined)
+            {filterChoices(projectDevOptions(everyone, projectKey ? (project?.dev_ids ?? []) : undefined), locked)
               .map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
           </SearchSelect>
           <select value={filter.health || ''} onChange={(e) => set('health', e.target.value)}>

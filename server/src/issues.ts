@@ -244,8 +244,9 @@ const issueKey = (id: number | null) => (id ? get('SELECT key FROM issues WHERE 
 // ---------------------------------------------------------------------------
 // Kiểm tra dữ liệu
 // ---------------------------------------------------------------------------
+/** Thành viên dự án đang hoạt động (đã khóa tài khoản thì không giao mới được) */
 function isMember(projectId: number, userId: number) {
-  return !!get('SELECT 1 FROM project_members WHERE project_id = ? AND user_id = ?', projectId, userId) ||
+  return !!get('SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.is_active = 1', projectId, userId) ||
     !!get('SELECT 1 FROM users WHERE id = ? AND is_admin = 1 AND is_active = 1', userId);
 }
 
@@ -587,7 +588,7 @@ export function updateIssue(user: AuthUser, issue: IssueRow, perms: Set<Permissi
     if (has('ba_id')) {
       requireEdit();
       const v = data.ba_id ? Number(data.ba_id) : null;
-      if (v && !isMember(issue.project_id, v)) throw badRequest('BA phụ trách phải là thành viên dự án');
+      if (v && v !== issue.ba_id && !isMember(issue.project_id, v)) throw badRequest('BA phụ trách phải là thành viên dự án');
       if (v !== issue.ba_id) {
         sets.ba_id = v;
         history.push(['ba', issue.ba_id, v, userName(issue.ba_id) ?? 'Theo mô-đun', userName(v) ?? 'Theo mô-đun']);

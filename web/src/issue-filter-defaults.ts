@@ -1,3 +1,5 @@
+import { activeChoices } from './people';
+
 export function issueListAssignee(param: string | null): { control: string; api?: string } {
   const control = param || 'me';
   return control === 'all' ? { control } : { control, api: control };
@@ -20,10 +22,11 @@ export function planAssignees(assigned: Person[], me?: Person | null): Person[] 
   return [...byId.values()].sort((a, b) => a.full_name.localeCompare(b.full_name, 'vi'));
 }
 
-/** Lựa chọn của ô Người thực hiện trên từng việc: luôn có người đang được giao, kể cả khi họ không (còn) là thành viên dự án — không thì ô hiện nhầm "Chưa giao" */
+/** Lựa chọn của ô Người thực hiện trên từng việc: thành viên đang hoạt động, luôn có người đang được giao, kể cả khi họ đã khóa tài khoản hoặc không (còn) là thành viên dự án — không thì ô hiện nhầm "Chưa giao" */
 export function assigneeChoices<T extends Person>(members: T[], issue: { assignee_id: number | null; assignee_name?: string | null }): (T | Person)[] {
-  if (issue.assignee_id == null || members.some((m) => m.id === issue.assignee_id)) return members;
-  return [...members, { id: issue.assignee_id, full_name: issue.assignee_name ?? '' }];
+  const list = activeChoices(members, issue.assignee_id);
+  if (issue.assignee_id == null || list.some((m) => m.id === issue.assignee_id)) return list;
+  return [...list, { id: issue.assignee_id, full_name: issue.assignee_name ?? '' }];
 }
 
 /** Keeps the filter result but always includes issues created in this session, in the original order. */

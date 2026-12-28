@@ -40,12 +40,14 @@ function checkNoCycle(id: number, parentId: number | null) {
   }
 }
 
+// Tài khoản đã khóa (đã nghỉ) vẫn thuộc phòng ban, giữ người quản lý, chỉ không hiện trong sơ đồ (người dùng chốt 28/12/2026)
 // Mọi người đã đăng nhập đều xem được danh sách phòng ban (dùng để chọn); danh sách nhân sự của phòng chỉ khi có quyền Nhân sự – Xem
 r.get('/', (req, res) => {
   const deps = all(`SELECT d.id, d.code, d.name, d.parent_id, d.position FROM departments d ORDER BY d.position, d.name`);
   const staff = !userPermissions(req.user).has('staff.view') ? [] : all(`SELECT u.id, u.full_name, u.positions, u.staff_note AS note, u.id AS user_id, u.department_id, u.username, u.is_active,
-      u.manager_id, (SELECT m.full_name FROM users m WHERE m.id = u.manager_id) AS manager_name
-    FROM users u WHERE u.department_id IS NOT NULL ORDER BY u.full_name`);
+      u.manager_id, (SELECT m.full_name FROM users m WHERE m.id = u.manager_id) AS manager_name,
+      (SELECT m.is_active = 0 FROM users m WHERE m.id = u.manager_id) AS manager_locked
+    FROM users u WHERE u.department_id IS NOT NULL AND u.is_active = 1 ORDER BY u.full_name`);
   // allowed_positions: vị trí được chọn khi thêm nhân sự vào phòng ban; preset: vị trí tích sẵn của nhóm
   res.json(deps.map((d: any) => { const a = allowedPositions(departmentCodes(d.id)); return { ...d, allowed_positions: a.allowed, preset_position: a.preset, staff: staff.filter((x: any) => x.department_id === d.id) }; }));
 });
@@ -76,7 +78,9 @@ r.delete('/:id', (req, res) => {
   const d = get('SELECT * FROM departments WHERE id = ?', Number(req.params.id));
   if (!d) throw notFound();
   if (get('SELECT 1 FROM departments WHERE parent_id = ?', d.id)) throw badRequest('Phòng ban đang có phòng ban cấp dưới');
-  if (get('SELECT 1 FROM users WHERE department_id = ?', d.id)) throw badRequest('Phòng ban đang có nhân sự, hãy chuyển nhân sự sang phòng ban khác trước');
+  if (get('SELECT 1 FROM users WHERE department_id = ? AND is_active = 1', d.id)) throw badRequest('Phòng ban đang có nhân sự, hãy chuyển nhân sự sang phòng ban khác trước');
+  const locked = all<{ full_name: string }>('SELECT full_name FROM users WHERE department_id = ? ORDER BY full_name', d.id);
+  if (locked.length) throw badRequest(`Phòng ban còn tài khoản đã khóa (không hiện trên sơ đồ): ${locked.map((u) => u.full_name).join(', ')}. Đổi phòng ban của họ ở Quản trị → Người dùng trước`);
   run('DELETE FROM departments WHERE id = ?', d.id);
   audit(req, 'department_deleted', { target: d.name });
   res.json({ ok: true });

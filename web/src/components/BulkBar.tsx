@@ -3,7 +3,7 @@ import { api, refreshAll } from '../api';
 import { can, useComponents, useMe, useProject, useSprints, useUsersBasic, useVersions } from '../hooks';
 import type { Issue } from '../types';
 import { PRIORITIES, PRIORITY_LABELS, TYPE_LABELS } from '../util';
-import { projectDevOptions } from '../people';
+import { activeChoices, projectDevOptions } from '../people';
 import { bulkActions } from '../bulk-actions';
 import { Avatar, toast } from './ui';
 import { Trash2, UserPlus } from 'lucide-react';
@@ -111,7 +111,7 @@ export function BulkBar({ issues, onClear }: { issues: Issue[]; onClear: () => v
         <SearchSelect value="" disabled={busy} onChange={(e) => act({ ba_id: e.target.value === 'module' ? null : Number(e.target.value) }, 'Đã đổi BA phụ trách')}>
           <option value="" disabled>BA phụ trách…</option>
           <option value="module">— Theo mô-đun —</option>
-          {project.members.filter((m) => /BA/i.test(m.role_name || '')).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          {activeChoices(project.members).filter((m) => /BA/i.test(m.role_name || '')).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </SearchSelect>
       )}
       {a.edit && versions && versions.some((v) => v.status === 'unreleased') && (
