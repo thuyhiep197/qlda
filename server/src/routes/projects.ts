@@ -5,6 +5,7 @@ import { all, get, localDate, now, run, tx } from '../db.ts';
 import { addHistory } from '../issues.ts';
 import { runImport } from '../importer.ts';
 import { autoProjectStatuses, checkPhase } from '../phases.ts';
+import { productProjectIds } from '../product-projects.ts';
 import { mapStatusForType, projectStatuses, workflowConfig } from '../workflow.ts';
 import { accessibleProjectIds, accountRoleId, badRequest, forbidden, notFound, requireProjectAccess, type Permission, requireUserPerm, userPermissions } from '../permissions.ts';
 import { checkPeople, idList, namesSql, savePeople, syncProjectMembers, type PeopleRole } from '../people.ts';
@@ -100,8 +101,9 @@ r.get('/', (req, res) => {
     FROM projects p LEFT JOIN users u ON u.id = p.lead_id
     WHERE p.is_archived = ? ORDER BY p.name`, req.user.id, showArchived ? 1 : 0);
   // Trạng thái dự án: ghim tay (project_status) hoặc tự tính theo giai đoạn Epic đang chạy
-  const auto = autoProjectStatuses();
+  const auto = autoProjectStatuses(), products = productProjectIds();
   for (const p of rows) {
+    p.unit = products.has(p.id) ? 'product' : 'project';
     const a = auto.get(p.id) ?? { status: 'Chưa bắt đầu', reason: 'Chưa có công việc nào' };
     p.status_auto = a.status; p.status_reason = a.reason;
   }

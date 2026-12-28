@@ -13,6 +13,7 @@ migrate();
 seedRoles();
 const express = (await import('express')).default;
 const reportRoutes = (await import('./routes/reports.ts')).default;
+const projectRoutes = (await import('./routes/projects.ts')).default;
 const customerWork = (await import('./routes/customer-work.ts')).default;
 
 const role = (name: string, perms: string[]) => run('INSERT INTO roles(name, permissions) VALUES (?, ?)', name, JSON.stringify(perms)).id;
@@ -61,6 +62,7 @@ run("INSERT INTO issues(project_id, number, key, type, summary, status_id, rank)
 const app = express();
 app.use((req, _res, next) => { req.user = get('SELECT * FROM users WHERE id = ?', Number(req.headers['x-user']))!; next(); });
 app.use('/api/reports', reportRoutes);
+app.use('/api/projects', projectRoutes);
 app.use('/api/customers', customerWork);
 app.use((err: any, _req: any, res: any, _next: any) => res.status(err instanceof HttpError ? err.status : 500).json({ error: String(err?.message) }));
 const server = app.listen(0);
@@ -112,6 +114,22 @@ test('dự án: chỉ tính dự án được vào', async () => {
   assert.equal(s.total, 1);
   assert.deepEqual(statusMap(s.by_status), { 'Xây dựng': 1 });
   assert.deepEqual(rows(s.by_dev), [['Em Dev', 1], ['Giang Dev', 1]]);
+});
+
+test('tách Dự án / Sản phẩm theo phòng của BA, Dev; hai bảng cộng lại đủ, khớp danh sách; bỏ dự án đã lưu trữ', async () => {
+  const group = get<{ id: number }>("SELECT id FROM departments WHERE code = 'P.SP.DEV'")!.id;
+  const tester = user('spt', 'Tester SP', SCOPED, 'tester');
+  run('UPDATE users SET department_id = ? WHERE id IN (?, ?)', group, dev2, tester);
+  person(pOld, dev2, 'dev'); person(p3, tester, 'tester');
+  const product = (await api(boss, '/reports/project-overview?unit=product')).body, rest = (await api(boss, '/reports/project-overview?unit=project')).body;
+  assert.equal(product.total, 1, 'P1 có người của cả hai phòng; P9 đã lưu trữ; Tester không tính');
+  assert.deepEqual(statusMap(product.by_status), { 'Xây dựng': 1 });
+  assert.deepEqual(rows(product.by_dev), [['Em Dev', 1], ['Giang Dev', 1]]);
+  assert.equal(rest.total, 3);
+  assert.deepEqual([rows(rest.by_dev), rest.by_dev.none], [[['Em Dev', 1]], 2]);
+  const list = (await api(boss, '/projects')).body;
+  assert.deepEqual(list.filter((p: any) => p.unit === 'product').map((p: any) => p.key), ['P1']);
+  assert.equal(list.filter((p: any) => p.unit === 'project').length, rest.total);
 });
 
 test('dự án: thiếu Dự án – Xem hoặc Dashboard – Xem thì bị chặn', async () => {

@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 28/12/2026 — Dashboard tách Dự án và Sản phẩm
+- Thống kê dự án trên **Dashboard** chia thành hai khối **Dự án** và **Sản phẩm**. Dự án có BA/PM hoặc Dev thuộc **Phòng Sản phẩm** nằm ở khối Sản phẩm, còn lại ở khối Dự án. Dự án đã lưu trữ không được tính. Xem [Dashboard](/help/dashboard).
+
 ## 28/12/2026 — Chọn người quản lý theo phòng ban
 - Mỗi phòng ban, nhóm chọn được một hoặc nhiều **Người quản lý** ở nút **Sửa** trên sơ đồ **Phòng ban & Nhân sự**. Ô phòng nào chưa có thì ghi **Chưa chọn quản lý**.
 - Người quản lý thấy khách hàng, dự án, công việc của người xếp thẳng vào phòng và của người quản lý các nhóm ngay bên dưới, theo quyền **Xem** đang có.

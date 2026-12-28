@@ -182,6 +182,8 @@ export interface ProjectSummary {
   province_code?: string | null;
   priority: string | null;
   project_status: string | null;
+  /** product = có BA/PM hoặc Dev thuộc Phòng Sản phẩm */
+  unit: 'project' | 'product';
   /** Họ tên người theo vai trò (BA/PM, Dev, Tester, AM, Sale), cách nhau dấu phẩy */
   ba_names: string | null;
   dev_names: string | null;

@@ -6,6 +6,7 @@ import { loadProject } from './projects.ts';
 import { avatarUrl } from '../avatar.ts';
 import { countByPerson } from '../people.ts';
 import { autoProjectStatuses } from '../phases.ts';
+import { PRODUCT_PROJECTS_SQL } from '../product-projects.ts';
 
 const r = Router();
 
@@ -56,13 +57,15 @@ r.get('/dashboard', (req, res) => {
 /**
  * Thống kê dự án (phân hệ Dự án) cho Dashboard: tổng số, theo trạng thái, theo BA/PM, theo Dev.
  * Cần Dashboard – Xem và Dự án – Xem; chỉ gồm dự án chưa lưu trữ trong phạm vi được vào (khớp danh sách dự án).
+ * ?unit=project | product: chỉ Dự án hoặc chỉ Sản phẩm (theo phòng của BA, Dev); không gửi = tất cả.
  * Trạng thái = ghim tay, hoặc tự tính theo giai đoạn Epic; status null = chưa xác định.
  */
 r.get('/project-overview', (req, res) => {
   requireUserPerm(req.user, 'dashboard.view');
   requireUserPerm(req.user, 'project.view');
   const ids = accessibleProjectIds(req.user);
-  const where = `p.is_archived = 0 AND ${ids === 'all' ? '1=1' : ids.length ? `p.id IN (${ids.join(',')})` : '0=1'}`;
+  const unit = req.query.unit === 'product' ? `AND p.id IN (${PRODUCT_PROJECTS_SQL})` : req.query.unit === 'project' ? `AND p.id NOT IN (${PRODUCT_PROJECTS_SQL})` : '';
+  const where = `p.is_archived = 0 AND ${ids === 'all' ? '1=1' : ids.length ? `p.id IN (${ids.join(',')})` : '0=1'} ${unit}`;
   const auto = autoProjectStatuses();
   const counts = new Map<string | null, number>();
   const rows = all<{ id: number; project_status: string | null }>(`SELECT p.id, p.project_status FROM projects p WHERE ${where}`);

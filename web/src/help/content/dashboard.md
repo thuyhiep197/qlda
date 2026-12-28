@@ -3,7 +3,7 @@ title: Dashboard
 section: dashboard
 module: Dashboard
 order: 1
-summary: Trang thống kê: khách hàng theo tình trạng, Sale, AM; dự án theo trạng thái, BA, Dev.
+summary: Trang thống kê: khách hàng theo tình trạng, Sale, AM; dự án và sản phẩm theo trạng thái, BA, Dev.
 routes: /home
 need: sub:dashboard
 keywords: tổng quan, trang chủ, thống kê, số liệu, người phụ trách, chưa phân công
@@ -16,6 +16,7 @@ Dashboard là trang đầu tiên sau khi đăng nhập (nếu bạn có quyền 
 
 1. **Khách hàng** — tổng số, số theo tình trạng, số theo Sale và theo AM.
 2. **Dự án** — tổng số, số theo trạng thái, số theo BA và theo Dev.
+3. **Sản phẩm** — cùng các số liệu như khối Dự án, tính cho sản phẩm.
 
 ## Các khối và quyền cần có
 
@@ -28,11 +29,16 @@ Bấm một ô hoặc một dòng để mở danh sách khách hàng đã lọc 
 :::
 
 :::perm project.view
-### Dự án
+### Dự án và Sản phẩm
+Hai khối cùng kiểu, mỗi dự án chỉ nằm ở một khối, xếp theo phòng của người làm (xem sơ đồ [Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su)):
+- **Sản phẩm**: có ít nhất một BA/PM hoặc Dev thuộc **Phòng Sản phẩm** (gồm các nhóm bên trong), kể cả khi có thêm người của phòng khác.
+- **Dự án**: các dự án còn lại, kể cả dự án chưa phân công BA, Dev.
+
+Mỗi khối gồm:
 - **Tổng số** và các ô **trạng thái** (Chưa bắt đầu, Xây dựng, Kiểm thử…). Ô **Chưa xác định** chỉ hiện khi có dự án đang chạy mà chưa Epic nào gắn được giai đoạn.
 - **Theo BA**, **Theo Dev**: mỗi người một thanh ngang, người phụ trách nhiều nhất ở trên.
 
-Bấm một ô hoặc một dòng để mở danh sách dự án đã lọc sẵn. Số liệu chỉ tính dự án trong phân hệ Dự án, không tính dự án của khách hàng ở phân hệ Khách hàng.
+Bấm một ô hoặc một dòng để mở danh sách dự án đã lọc sẵn; bấm **Bỏ lọc** để xem lại toàn bộ. Dự án đã lưu trữ không được tính. Số liệu chỉ tính dự án trong phân hệ Dự án, không tính dự án của khách hàng ở phân hệ Khách hàng.
 :::
 
 ## Cách đọc số liệu

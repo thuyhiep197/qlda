@@ -63,33 +63,37 @@ export function CustomerStats() {
   );
 }
 
-/** Thống kê dự án (phân hệ Dự án): tổng số, theo trạng thái, theo BA/PM, theo Dev (cần Dự án – Xem) */
-export function ProjectStats() {
-  const { data } = useQuery<ProjectOverview>({ queryKey: ['project-overview'], queryFn: () => api.get('/reports/project-overview') });
+/**
+ * Thống kê dự án (phân hệ Dự án): tổng số, theo trạng thái, theo BA/PM, theo Dev (cần Dự án – Xem).
+ * unit: Sản phẩm = dự án có BA/PM hoặc Dev thuộc Phòng Sản phẩm; Dự án = còn lại
+ */
+export function ProjectStats({ unit }: { unit: 'project' | 'product' }) {
+  const { data } = useQuery<ProjectOverview>({ queryKey: ['project-overview', unit], queryFn: () => api.get(`/reports/project-overview?unit=${unit}`) });
   if (!data) return null;
   const count = (s: string | null) => data.by_status.find((x) => x.status === s)?.n ?? 0;
   const unknown = count(null);
+  const to = (params: Record<string, string> = {}) => `/projects?${q({ unit, ...params })}`;
   return (
-    <div className="card mb" data-stats="project">
-      <div className="card-head"><h3>Dự án</h3><Link to="/projects" className="small">Quản lý dự án</Link></div>
+    <div className="card mb" data-stats={unit}>
+      <div className="card-head"><h3>{unit === 'product' ? 'Sản phẩm' : 'Dự án'}</h3><Link to={to()} className="small">{unit === 'product' ? 'Quản lý sản phẩm' : 'Quản lý dự án'}</Link></div>
       <div className="status-funnel">
-        <Link to="/projects?g=all" className="funnel-step funnel-total"><span>Tổng số</span><b>{data.total}</b></Link>
+        <Link to={to()} className="funnel-step funnel-total"><span>Tổng số</span><b>{data.total}</b></Link>
         {PROJECT_STATUSES.map(([name]) => (
-          <Link key={name} to={`/projects?${q({ status: name })}`} className="funnel-step">
+          <Link key={name} to={to({ status: name })} className="funnel-step">
             <span className={lozengeOf(PROJECT_STATUSES, name)}>{name}</span>
             <b>{count(name)}</b>
           </Link>
         ))}
         {unknown > 0 && (
-          <Link to={`/projects?${q({ status: NO_PERSON })}`} className="funnel-step">
+          <Link to={to({ status: NO_PERSON })} className="funnel-step">
             <span className="lozenge lozenge-default">{UNKNOWN_STATUS}</span>
             <b>{unknown}</b>
           </Link>
         )}
       </div>
       <div className="person-bars-grid">
-        <PersonBars title="Theo BA" stats={data.by_ba} to={(p) => `/projects?${q({ ba: p })}`} />
-        <PersonBars title="Theo Dev" stats={data.by_dev} to={(p) => `/projects?${q({ dev: p })}`} />
+        <PersonBars title="Theo BA" stats={data.by_ba} to={(p) => to({ ba: p })} />
+        <PersonBars title="Theo Dev" stats={data.by_dev} to={(p) => to({ dev: p })} />
       </div>
     </div>
   );

@@ -15,7 +15,8 @@ export default function Dashboard() {
     <div className="page dash-page">
       <h1>{greet}, {me?.full_name} <HelpButton /></h1>
       {canCustomers && <CustomerStats />}
-      {canProjects && <ProjectStats />}
+      {canProjects && <ProjectStats unit="project" />}
+      {canProjects && <ProjectStats unit="product" />}
       {me && !canCustomers && !canProjects && <Empty title="Bạn chưa có quyền xem thống kê nào" />}
     </div>
   );
