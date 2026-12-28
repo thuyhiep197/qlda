@@ -43,9 +43,19 @@ function cleanManagers(b: any, before: number[]): number[] {
   return ids;
 }
 const managerIds = (id: number) => all<{ user_id: number }>('SELECT user_id FROM department_managers WHERE department_id = ? ORDER BY user_id', id).map((x) => x.user_id);
-function saveManagers(id: number, ids: number[]) {
+/** Lưu người quản lý; ai chưa xếp phòng ban thì xếp luôn vào phòng này (quản lý là người của phòng), đã thuộc phòng khác thì giữ nguyên. Trả về tên người vừa được xếp */
+function saveManagers(id: number, ids: number[]): string[] {
+  const preset = allowedPositions(departmentCodes(id)).preset ?? '';
+  const placed: string[] = [];
   run('DELETE FROM department_managers WHERE department_id = ?', id);
   for (const u of ids) run('INSERT INTO department_managers(department_id, user_id) VALUES (?, ?)', id, u);
+  for (const u of ids) {
+    const who = get<{ full_name: string }>('SELECT full_name FROM users WHERE id = ? AND department_id IS NULL', u);
+    if (!who) continue;
+    run("UPDATE users SET department_id = ?, positions = CASE WHEN positions = '' THEN ? ELSE positions END WHERE id = ?", id, preset, u);
+    placed.push(who.full_name);
+  }
+  return placed;
 }
 const nameList = (ids: number[]) => ids.map((id) => get<{ full_name: string }>('SELECT full_name FROM users WHERE id = ?', id)?.full_name).join(', ') || '—';
 
@@ -77,12 +87,13 @@ r.post('/', (req, res) => {
   if (get('SELECT 1 FROM departments WHERE code = ?', v.code)) throw badRequest('Mã phòng ban đã tồn tại');
   const managers = cleanManagers(req.body, []);
   const pos = (get<{ m: number | null }>('SELECT MAX(position) m FROM departments')?.m ?? -1) + 1;
+  let placed: string[] = [];
   const id = tx(() => {
     const dep = run('INSERT INTO departments(code, name, parent_id, position) VALUES (?,?,?,?)', v.code, v.name, v.parent_id, pos).id;
-    saveManagers(dep, managers);
+    placed = saveManagers(dep, managers);
     return dep;
   });
-  audit(req, 'department_created', { target: v.name, detail: managers.length ? { quan_ly: nameList(managers) } : undefined });
+  audit(req, 'department_created', { target: v.name, detail: managers.length ? { quan_ly: nameList(managers), ...(placed.length ? { xep_vao_phong: placed.join(', ') } : {}) } : undefined });
   res.status(201).json({ id, ...v });
 });
 
@@ -94,14 +105,16 @@ r.patch('/:id', (req, res) => {
   if (get('SELECT 1 FROM departments WHERE code = ? AND id <> ?', v.code, d.id)) throw badRequest('Mã phòng ban đã tồn tại');
   checkNoCycle(d.id, v.parent_id);
   const before = managerIds(d.id), managers = cleanManagers(req.body, before);
+  let placed: string[] = [];
   tx(() => {
     run('UPDATE departments SET code = ?, name = ?, parent_id = ? WHERE id = ?', v.code, v.name, v.parent_id, d.id);
-    saveManagers(d.id, managers);
+    placed = saveManagers(d.id, managers);
   });
   // Đổi người quản lý hoặc phòng ban cấp trên là đổi người xem được dữ liệu → ghi nhật ký
   const changes: Record<string, string> = {};
   if (nameList(before) !== nameList([...managers].sort((a, b) => a - b))) changes.quan_ly = `${nameList(before)} → ${nameList(managers)}`;
   if (v.parent_id !== d.parent_id) changes.truc_thuoc = `${get('SELECT name FROM departments WHERE id = ?', d.parent_id)?.name ?? '—'} → ${get('SELECT name FROM departments WHERE id = ?', v.parent_id)?.name ?? '—'}`;
+  if (placed.length) changes.xep_vao_phong = placed.join(', ');
   if (Object.keys(changes).length) audit(req, 'department_updated', { target: v.name, detail: changes });
   res.json({ ok: true });
 });

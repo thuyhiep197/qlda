@@ -100,6 +100,25 @@ test('a locked manager is kept when saving, never newly chosen; a department wit
   assert.match(del.body.error, /đã khóa.*gone2/);
 });
 
+test('a manager without a department joins the one they manage; one placed elsewhere stays there', async () => {
+  const dev = get<{ id: number }>("SELECT id FROM departments WHERE code = 'P.DA.DEV'")!.id, room = get<{ id: number }>("SELECT id FROM departments WHERE code = 'P.DA'")!.id;
+  const lead = user('lead', ['customer.view']);
+  const state = () => ({ ...get<any>('SELECT department_id d, positions p FROM users WHERE id = ?', lead) });
+  const unplace = () => run("UPDATE users SET department_id = NULL, positions = '' WHERE id = ?", lead);
+  unplace();
+  assert.equal((await api(`/departments/${dev}`, 'PATCH', { manager_ids: [lead, active] })).status, 200);
+  assert.deepEqual(state(), { d: dev, p: 'dev' });
+  assert.equal(get<any>('SELECT department_id d FROM users WHERE id = ?', active).d, dep);
+  assert.equal((await api(`/departments/${room}`, 'PATCH', { manager_ids: [lead] })).status, 200);
+  assert.deepEqual(state(), { d: dev, p: 'dev' });
+  // Nâng cấp: quản lý đã chọn từ trước mà chưa có phòng
+  unplace();
+  run('PRAGMA user_version = 39');
+  migrate();
+  assert.deepEqual(state(), { d: room, p: 'dev' }, 'top department first, position from the group');
+  assert.equal(get<any>('SELECT department_id d FROM users WHERE id = ?', active).d, dep);
+});
+
 test('production issues: a locked member is refused as a new assignee, others are fine', async () => {
   const { createIssue } = await import('./issues.ts');
   const { userPermissions } = await import('./permissions.ts');

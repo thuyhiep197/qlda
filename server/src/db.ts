@@ -854,6 +854,15 @@ const migrations: (string | (() => void))[] = [
      PRIMARY KEY (department_id, user_id)
    );
    CREATE INDEX IF NOT EXISTS idx_department_managers_user ON department_managers(user_id);`,
+  // v40: người quản lý chưa xếp phòng ban nào thì thuộc phòng mình quản lý (nhiều phòng: phòng cấp trên trước); chỉ điền chỗ trống.
+  // Vị trí đang trống: lấy theo nhóm mình quản lý (đuôi mã nhóm, như ô tích sẵn khi thêm nhân sự).
+  `UPDATE users SET
+     positions = CASE WHEN positions <> '' THEN positions ELSE COALESCE((SELECT CASE
+         WHEN d.code LIKE '%.SALE' THEN 'kd' WHEN d.code LIKE '%.AM' THEN 'am' WHEN d.code LIKE '%.DEV' THEN 'dev'
+         WHEN d.code LIKE '%.BA' THEN 'ba_pm' WHEN d.code LIKE '%.TEST' THEN 'tester' WHEN d.code LIKE 'P.HC%' THEN 'hc' WHEN d.code = 'BGĐ' THEN 'bgd' END AS p
+       FROM department_managers dm JOIN departments d ON d.id = dm.department_id WHERE dm.user_id = users.id AND p IS NOT NULL ORDER BY d.position LIMIT 1), '') END,
+     department_id = (SELECT d.id FROM department_managers dm JOIN departments d ON d.id = dm.department_id WHERE dm.user_id = users.id ORDER BY d.position LIMIT 1)
+   WHERE department_id IS NULL AND id IN (SELECT user_id FROM department_managers);`,
 ];
 
 /**

@@ -184,7 +184,7 @@ function DepModal({ d, deps, onClose }: { d: Partial<Department>; deps: Departme
               {choices.map((u) => <option key={u.id} value={u.id}>{personLabel(u)}</option>)}
             </SearchSelect>
           </div>
-          <small className="muted">Xem được khách hàng, dự án, công việc của người trong phòng và của người quản lý các nhóm ngay bên dưới, theo quyền Xem đang có.</small>
+          <small className="muted">Xem được khách hàng, dự án, công việc của người trong phòng và của người quản lý các nhóm ngay bên dưới, theo quyền Xem đang có. Người chưa có phòng ban được xếp luôn vào phòng này.</small>
         </div>
       </form>
     </Modal>

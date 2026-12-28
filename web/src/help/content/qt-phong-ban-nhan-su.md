@@ -62,7 +62,7 @@ Bấm biểu tượng **Sửa** (cây bút) trên ô phòng ban, đổi tên, m�
 
 1. Bấm biểu tượng **Sửa** (cây bút) trên ô phòng ban.
 2. Ở **Người quản lý**, bấm **+ Thêm…** rồi chọn người (người trong phòng xếp lên trước). Chọn được nhiều người, VD trưởng phòng và phó phòng; bấm **×** cạnh tên để bỏ.
-3. Bấm **Lưu**. Có tác dụng ngay.
+3. Bấm **Lưu**. Có tác dụng ngay. Người chưa thuộc phòng ban nào được xếp luôn vào phòng này, tích sẵn vị trí của nhóm (VD nhóm Dev → Dev); người đã thuộc phòng khác thì giữ phòng cũ.
 
 Người quản lý thấy khách hàng, dự án, công việc của:
 - người xếp thẳng vào phòng đó;

@@ -11,7 +11,7 @@ Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử d
 - Thống kê dự án trên **Dashboard** chia thành hai khối **Dự án** và **Sản phẩm**. Dự án có BA/PM hoặc Dev thuộc **Phòng Sản phẩm** nằm ở khối Sản phẩm, còn lại ở khối Dự án. Dự án đã lưu trữ không được tính. Xem [Dashboard](/help/dashboard).
 
 ## 28/12/2026 — Chọn người quản lý theo phòng ban
-- Mỗi phòng ban, nhóm chọn được một hoặc nhiều **Người quản lý** ở nút **Sửa** trên sơ đồ **Phòng ban & Nhân sự**. Ô phòng nào chưa có thì ghi **Chưa chọn quản lý**.
+- Mỗi phòng ban, nhóm chọn được một hoặc nhiều **Người quản lý** ở nút **Sửa** trên sơ đồ **Phòng ban & Nhân sự**. Ô phòng nào chưa có thì ghi **Chưa chọn quản lý**. Người chưa có phòng ban được xếp luôn vào phòng mình quản lý.
 - Người quản lý thấy khách hàng, dự án, công việc của người xếp thẳng vào phòng và của người quản lý các nhóm ngay bên dưới, theo quyền **Xem** đang có.
 - Ô **Quản lý** ở từng nhân sự đã bỏ. Xem [Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su).
 
