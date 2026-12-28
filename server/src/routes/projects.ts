@@ -163,7 +163,8 @@ function mentionMembers(projectId: number) {
 r.get('/:key', (req, res) => {
   const { project, perms } = loadProject(req);
   const statuses = all('SELECT * FROM statuses WHERE project_id = ? ORDER BY position, id', project.id);
-  const members = all(`SELECT u.id, u.username, u.full_name, u.email, u.is_active, u.is_admin, u.avatar,
+  // is_active của thành viên = còn làm việc (tự khóa do sai mật khẩu vẫn tính là đang làm)
+  const members = all(`SELECT u.id, u.username, u.full_name, u.email, u.on_staff AS is_active, u.is_admin, u.avatar,
       COALESCE(u.default_role_id, pm.role_id) AS role_id, r.name AS role_name
     FROM project_members pm JOIN users u ON u.id = pm.user_id JOIN roles r ON r.id = COALESCE(u.default_role_id, pm.role_id)
     WHERE pm.project_id = ? ORDER BY u.full_name`, project.id).map((m: any) => {

@@ -37,9 +37,9 @@ export const journeySteps = (salesProjectId: number) => {
   return steps;
 };
 
-/** Người được chọn phải đang hoạt động; before: người đang được giao từ trước thì giữ được dù đã khóa tài khoản */
+/** Người được chọn phải còn làm việc (users.on_staff); before: người đang được giao từ trước thì giữ được dù đã khóa tài khoản */
 const activeUser = (id: number | null, before: number | null = null) => {
-  if (id && id !== before && !get('SELECT 1 FROM users WHERE id = ? AND is_active = 1', id)) throw badRequest('Người phụ trách không hợp lệ');
+  if (id && id !== before && !get('SELECT 1 FROM users WHERE id = ? AND on_staff = 1', id)) throw badRequest('Người phụ trách không hợp lệ');
   return id;
 };
 
@@ -323,7 +323,7 @@ r.post('/:id/calls/:kid/confirm', (req, res) => {
   if (k.status !== 'planned') throw badRequest('Lịch gọi này đã được xác nhận');
   const v = check(() => cleanCallConfirm(req.body || {}));
   // Lịch kế tiếp mặc định cùng người gọi; người đó đã khóa tài khoản → người đang xác nhận
-  const caller = get('SELECT 1 FROM users WHERE id = ? AND is_active = 1', k.assignee_id) ? k.assignee_id : null;
+  const caller = get('SELECT 1 FROM users WHERE id = ? AND on_staff = 1', k.assignee_id) ? k.assignee_id : null;
   const next = tx(() => {
     run('UPDATE customer_calls SET status = ?, result = ?, done_at = ?, done_by = ?, updated_at = ? WHERE id = ?', v.status, v.result, now(), req.user.id, now(), k.id);
     return v.next ? addCall(req, c, sp, { ...v.next, assignee_id: v.next.assignee_id ?? caller }, [k.assignee_id]) : null;

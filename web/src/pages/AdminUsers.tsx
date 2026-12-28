@@ -71,8 +71,14 @@ export default function AdminUsers() {
   };
 
   const toggleActive = async (u: User) => {
-    if (u.is_active && !confirm(`Khóa tài khoản ${u.full_name}? Người dùng sẽ không đăng nhập được nữa.`)) return;
+    if (u.is_active && !confirm(`Khóa tài khoản ${u.full_name}? Người này không đăng nhập được nữa, không còn trong các ô chọn người và trên sơ đồ Phòng ban & Nhân sự.`)) return;
     try { await api.patch(`/users/${u.id}`, { is_active: !u.is_active }); await refreshAll(); } catch (e) { toastError(e); }
+  };
+
+  // Đang tự khóa do sai mật khẩu, nay nghỉ việc → chuyển thành khóa do nghỉ việc
+  const markLeft = async (u: User) => {
+    if (!confirm(`${u.full_name} đã nghỉ việc? Người này sẽ không còn trong các ô chọn người và trên sơ đồ Phòng ban & Nhân sự.`)) return;
+    try { await api.patch(`/users/${u.id}`, { is_active: false }); await refreshAll(); } catch (e) { toastError(e); }
   };
 
   const removeUser = async (u: User) => {
@@ -133,7 +139,7 @@ export default function AdminUsers() {
                 </td>
                 <td className="small users-email">{u.email}</td>
                 <td className="small nowrap">{u.last_login_at ? fmtDateTime(u.last_login_at) : <span className="muted">Chưa đăng nhập</span>}</td>
-                <td className="nowrap">{u.is_active ? <span className="lozenge lozenge-green">Hoạt động</span> : <span className="lozenge lozenge-red">Đã khóa</span>}</td>
+                <td className="nowrap">{u.is_active ? <span className="lozenge lozenge-green">Hoạt động</span> : u.password_locked ? <span className="lozenge lozenge-yellow" data-tip="Tự khóa do nhập sai mật khẩu 5 lần; vẫn là nhân sự đang làm">Khóa do sai mật khẩu</span> : <span className="lozenge lozenge-red">Đã khóa</span>}</td>
                 <td className="num nowrap users-actions">
                   {hasPerm(me, 'role.view') && <button className="icon-btn" aria-label="Phân quyền" data-tip="Phân quyền" onClick={() => setPermUser(u)}><ShieldCheck size={16} /></button>}
                   {/* Tài khoản Quản trị hệ thống: chỉ quản trị hệ thống được sửa, đặt lại mật khẩu, khóa / mở khóa */}
@@ -142,6 +148,8 @@ export default function AdminUsers() {
                   {u.id !== me?.id && hasPerm(me, u.is_active ? 'user.delete' : 'user.edit') && (!u.is_admin || !!me?.is_admin) && (u.is_active
                     ? <button className="icon-btn" aria-label="Khóa tài khoản" data-tip="Khóa tài khoản" onClick={() => toggleActive(u)}><Lock size={16} /></button>
                     : <button className="icon-btn" aria-label="Mở khóa tài khoản" data-tip="Mở khóa tài khoản" onClick={() => toggleActive(u)}><LockOpen size={16} /></button>)}
+                  {u.id !== me?.id && !u.is_active && !!u.password_locked && hasPerm(me, 'user.delete') && (!u.is_admin || !!me?.is_admin) &&
+                    <button className="icon-btn" aria-label="Khóa do nghỉ việc" data-tip="Khóa do nghỉ việc" onClick={() => markLeft(u)}><Lock size={16} /></button>}
                   {/* Xoá hẳn: chỉ tài khoản đã khóa, chưa từng đăng nhập (VD tạo trùng); server kiểm tra thêm dữ liệu công việc */}
                   {u.id !== me?.id && !u.is_active && !u.last_login_at && !u.is_admin && hasPerm(me, 'user.delete') &&
                     <button className="icon-btn danger" aria-label="Xóa hẳn tài khoản" data-tip="Xóa hẳn tài khoản (chưa từng đăng nhập)" onClick={() => removeUser(u)}><Trash2 size={16} /></button>}

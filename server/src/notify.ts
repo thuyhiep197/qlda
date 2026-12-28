@@ -101,14 +101,14 @@ export function customerNoticeScopeSql(user: { id: number; is_admin: number }, p
   return `(CASE WHEN n.link = '${TASK_SCREEN_LINK}' THEN 1 WHEN n.link LIKE 'task:%' THEN ${task} WHEN ${NOTICE_PROJECT_SQL} IS NOT NULL THEN EXISTS (SELECT 1 FROM sales_projects sp WHERE sp.id = ${NOTICE_PROJECT_SQL} AND ${sp}) ELSE ${general} END)`;
 }
 
-const activeUser = (id: number) => get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE id = ? AND is_active = 1', id);
+const activeUser = (id: number) => get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE id = ? AND on_staff = 1', id);
 
 /** @tên_đăng_nhập đứng đầu dòng hoặc sau khoảng trắng/ngoặc (không bắt nhầm email a@b.com). */
 const MENTION_RE = /(^|[\s(>])@([a-z0-9][a-z0-9._-]*[a-z0-9_-]|[a-z0-9])/gi;
 
 /** Người được nhắc (@) trong issue của dự án sản xuất: thành viên dự án, quản lý trực tiếp của họ + người được xem tất cả dự án (có quyền Xem issue) */
 export function projectMentionIds(projectId: number): number[] {
-  const members = all<{ user_id: number }>('SELECT pm.user_id FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND u.is_active = 1 AND u.is_admin = 0', projectId).map((x) => x.user_id);
+  const members = all<{ user_id: number }>('SELECT pm.user_id FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND u.on_staff = 1 AND u.is_admin = 0', projectId).map((x) => x.user_id);
   return [...new Set([...members, ...managersOf(members).filter((m) => userPermissions(m).has('issue.view')).map((m) => m.id),
     ...activeUsersWith(['project.view_all', 'issue.view'])])];
 }
@@ -122,7 +122,7 @@ export function mentionedUsers(text: string | null | undefined, projectId: numbe
   const ids: number[] = [];
   for (const username of names) {
     const u = get<{ id: number }>(
-      `SELECT u.id FROM users u WHERE u.username = ? AND u.is_active = 1`, username);
+      `SELECT u.id FROM users u WHERE u.username = ? AND u.on_staff = 1`, username);
     if (u && allowed.has(u.id)) ids.push(u.id);
   }
   return ids;
@@ -138,7 +138,7 @@ export function unwatch(issueId: number, userId: number) {
 
 export function watchers(issueId: number): number[] {
   return all<{ user_id: number }>(
-    'SELECT w.user_id FROM issue_watchers w JOIN users u ON u.id = w.user_id WHERE w.issue_id = ? AND u.is_active = 1', issueId,
+    'SELECT w.user_id FROM issue_watchers w JOIN users u ON u.id = w.user_id WHERE w.issue_id = ? AND u.on_staff = 1', issueId,
   ).map((r) => r.user_id);
 }
 
@@ -174,7 +174,7 @@ export function mentionedCustomerUsers(text: string | null | undefined, customer
   // Chỉ người được gợi ý nhắc ở trao đổi đó (Sale / AM của khách hàng; người của dự án)
   const allowed = new Set(mentionableIds(customerId, noticeProjectId(link)));
   for (const username of new Set([...text.matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()))) {
-    const u = get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE username = ? AND is_active = 1', username);
+    const u = get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE username = ? AND on_staff = 1', username);
     if (u && allowed.has(u.id) && inNoticeScope(u, customerId, link)) ids.push(u.id);
   }
   return ids;
@@ -219,7 +219,7 @@ export function taskMentionIds(t: TaskRef): number[] {
 export function notifyTaskMentions(t: TaskRef, actorId: number, content: string) {
   const allowed = new Set(taskMentionIds(t));
   for (const username of new Set([...content.matchAll(MENTION_RE)].map((m) => m[2].toLowerCase()))) {
-    const u = get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE username = ? AND is_active = 1', username);
+    const u = get<{ id: number; is_admin: number }>('SELECT id, is_admin FROM users WHERE username = ? AND on_staff = 1', username);
     if (!u || !allowed.has(u.id)) continue;
     notifyCustomer([u.id], actorId, t.customer_id, 'mention', canOpenTask(u, t) ? `task:${t.id}` : t.sales_project_id ? `info:${t.sales_project_id}` : 'info', content);
   }

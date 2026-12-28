@@ -845,7 +845,25 @@ const migrations: (string | (() => void))[] = [
   // v37: trao đổi ghi trong một công việc — vẫn là trao đổi của khách hàng / dự án chứa việc; xóa công việc thì trao đổi còn ở đó.
   `ALTER TABLE customer_activities ADD COLUMN task_id INTEGER REFERENCES customer_tasks(id) ON DELETE SET NULL;
    CREATE INDEX idx_customer_activities_task ON customer_activities(task_id);`,
+  // v38: phân biệt tự khóa do nhập sai mật khẩu (vẫn đang làm) với khóa do nghỉ việc (người dùng chốt 28/12/2026).
+  migrateV38,
 ];
+
+/**
+ * password_locked = đang khóa vì nhập sai mật khẩu; on_staff (tính tự động) = còn làm việc: đang hoạt động, hoặc chỉ bị khóa do sai mật khẩu.
+ * Chọn người, sơ đồ nhân sự, nhắc tên, thông báo xét on_staff; đăng nhập xét is_active.
+ * Tài khoản đang khóa từ trước: lần khóa gần nhất trong nhật ký là tự khóa (hoặc số lần sai còn đủ 5) → khóa do sai mật khẩu; còn lại coi là đã nghỉ.
+ */
+function migrateV38() {
+  if (!all<{ name: string }>('SELECT name FROM pragma_table_xinfo(\'users\')').some((c) => c.name === 'password_locked')) {
+    db.exec(`ALTER TABLE users ADD COLUMN password_locked INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN on_staff INTEGER GENERATED ALWAYS AS (CASE WHEN is_active = 1 OR password_locked = 1 THEN 1 ELSE 0 END) VIRTUAL;`);
+  }
+  db.exec(`UPDATE users SET password_locked = 1 WHERE is_active = 0 AND (failed_logins >= 5
+    OR COALESCE((SELECT MAX(a.id) FROM audit_log a WHERE a.action = 'account_locked' AND a.target = users.username COLLATE NOCASE), 0)
+     > COALESCE((SELECT MAX(a.id) FROM audit_log a WHERE a.target = users.username COLLATE NOCASE
+         AND (a.action = 'emergency_lock' OR (a.action = 'user_updated' AND a.detail LIKE '%"tai_khoan":"Khóa"%'))), 0));`);
+}
 
 function migrateV26() {
   db.exec(`ALTER TABLE users ADD COLUMN department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL;

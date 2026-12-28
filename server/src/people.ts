@@ -22,8 +22,8 @@ export const userPositions = (userId: number) => (get<{ positions: string }>('SE
 export function checkPeople(ids: number[], role: PeopleRole, before: number[] = []) {
   for (const id of ids) {
     if (before.includes(id)) continue;
-    const u = get<{ positions: string; is_active: number }>('SELECT positions, is_active FROM users WHERE id = ?', id);
-    if (!u || !u.is_active) throw badRequest(`${ROLE_LABELS[role]}: tài khoản không hợp lệ`);
+    const u = get<{ positions: string; on_staff: number }>('SELECT positions, on_staff FROM users WHERE id = ?', id);
+    if (!u || !u.on_staff) throw badRequest(`${ROLE_LABELS[role]}: tài khoản không hợp lệ`);
     if (!u.positions.split(',').some((p) => ROLE_POSITIONS[role].includes(p))) throw badRequest(`${ROLE_LABELS[role]} phải là người có vị trí ${ROLE_LABELS[role]} (Quản trị → Phòng ban & Nhân sự)`);
   }
 }

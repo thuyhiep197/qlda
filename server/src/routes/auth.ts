@@ -67,7 +67,7 @@ r.post('/login', (req, res) => {
       const { n } = repeat ? get<{ n: number }>('SELECT failed_logins AS n FROM users WHERE id = ?', user.id)!
         : get<{ n: number }>('UPDATE users SET failed_logins = failed_logins + 1 WHERE id = ? RETURNING failed_logins AS n', user.id)!;
       if (n >= MAX_FAILED_LOGINS) {
-        run('UPDATE users SET is_active = 0, token_version = token_version + 1 WHERE id = ?', user.id);
+        run('UPDATE users SET is_active = 0, password_locked = 1, token_version = token_version + 1 WHERE id = ?', user.id);
         audit(req, 'account_locked', { userId: user.id, username, target: username, detail: `Sai mật khẩu ${MAX_FAILED_LOGINS} lần liên tiếp` });
         throw new HttpError(403, `Tài khoản đã bị khóa do nhập sai mật khẩu ${MAX_FAILED_LOGINS} lần, vui lòng liên hệ quản trị viên để mở khóa`);
       }

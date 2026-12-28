@@ -57,6 +57,10 @@ export interface User extends UserBasic {
   email: string | null;
   is_admin: number;
   is_active: number;
+  /** Đang khóa vì nhập sai mật khẩu — vẫn là nhân sự đang làm */
+  password_locked?: number;
+  /** Còn làm việc: đang hoạt động hoặc chỉ bị khóa do sai mật khẩu */
+  on_staff?: number;
   must_change_password: number;
   created_at: string;
   last_login_at: string | null;

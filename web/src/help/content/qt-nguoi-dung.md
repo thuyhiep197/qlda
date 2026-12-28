@@ -19,7 +19,7 @@ Mở bằng menu **Quản trị → Người dùng**.
 1. **Thanh lọc** — gõ họ tên, tên đăng nhập hoặc email (có dấu hay không dấu đều được): danh sách gợi ý hiện ngay bên dưới, bấm chọn (hoặc dùng phím ↑ ↓ rồi Enter) để bảng chỉ còn tài khoản đó; gõ tiếp để tìm lại. Lọc theo nhóm người dùng (có mục **Chưa có nhóm**); bật **Xếp theo nhóm** để gom tài khoản theo từng nhóm (lựa chọn này được nhớ trên máy bạn).
 2. **Đăng xuất tất cả mọi người** — nút khẩn cấp, chỉ tài khoản Quản trị hệ thống thấy.
 3. **+ Tạo tài khoản**.
-4. **Trạng thái** — **Hoạt động** hoặc **Đã khóa** (dòng bị khóa hiện mờ).
+4. **Trạng thái** — **Hoạt động**, **Đã khóa** (do quản trị khóa, VD nghỉ việc) hoặc **Khóa do sai mật khẩu** (hệ thống tự khóa); dòng bị khóa hiện mờ.
 5. **Thao tác** trên từng dòng (rê chuột vào biểu tượng để xem tên): **Phân quyền**, **Sửa**, **Đặt lại mật khẩu**, **Khóa tài khoản** / **Mở khóa tài khoản**, **Xóa hẳn tài khoản** (chỉ hiện ở tài khoản đã khóa và chưa từng đăng nhập).
 
 Nếu có tài khoản chưa được chọn nhóm, đầu trang hiện thông báo đỏ "Có … tài khoản chưa có nhóm người dùng" — bấm **Sửa** ở các tài khoản đó để chọn nhóm.
@@ -83,10 +83,10 @@ Chỉ xóa được tài khoản **chưa từng đăng nhập** và **chưa có 
 :::perm user.edit
 ### Mở khóa tài khoản
 
-1. Tìm tài khoản cần mở khóa (dòng có trạng thái **Đã khóa** hiện mờ).
+1. Tìm tài khoản cần mở khóa (dòng hiện mờ, trạng thái **Đã khóa** hoặc **Khóa do sai mật khẩu**).
 2. Bấm biểu tượng **Mở khóa tài khoản**. Số lần nhập sai mật khẩu được đếm lại từ đầu.
 
-Tài khoản **tự bị khóa** khi nhập sai mật khẩu **5 lần liên tiếp**; người dùng sẽ thấy thông báo "liên hệ quản trị viên để mở khóa". Nếu người đó cũng không nhớ mật khẩu, mở khóa xong thì đặt lại mật khẩu.
+Tài khoản **tự bị khóa** khi nhập sai mật khẩu **5 lần liên tiếp**; người dùng sẽ thấy thông báo "liên hệ quản trị viên để mở khóa". Nếu người đó cũng không nhớ mật khẩu, mở khóa xong thì đặt lại mật khẩu. Trong lúc bị khóa kiểu này, họ vẫn được tính là đang làm: vẫn chọn được để giao việc và vẫn hiện trên sơ đồ nhân sự. Nếu người đó đã nghỉ, bấm **Khóa do nghỉ việc** (ổ khóa) trên dòng của họ.
 :::
 
 ### Xem, cấp thêm quyền riêng cho một người

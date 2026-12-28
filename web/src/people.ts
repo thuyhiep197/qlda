@@ -15,7 +15,7 @@ export const personLabel = (u: Person) => (u.department_short ? `${u.full_name} 
 export const candidates = <T extends Person>(users: T[], role: PeopleRole, chosen: number[]) =>
   users.filter((u) => !chosen.includes(u.id) && (u.positions ?? []).some((p) => ROLE_POSITIONS[role].includes(p)));
 
-/** Tài khoản đã khóa (đã nghỉ): không chọn mới được; người đang được chọn từ trước và ô lọc ghi kèm "(đã khóa)" */
+/** Tài khoản đã khóa do nghỉ việc (không gồm tự khóa do sai mật khẩu): không chọn mới được; người đang được chọn từ trước và ô lọc ghi kèm "(đã khóa)" */
 export const lockedLabel = (name: string) => `${name} (đã khóa)`;
 interface Named { id: number; full_name: string }
 /** Ô chọn người: thành viên đang hoạt động, thêm người đang được chọn (current) nếu người đó đã khóa — để ô không hiện nhầm là chưa chọn */

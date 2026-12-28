@@ -49,7 +49,7 @@ export const reportPeriod = (thursday: string) => ({ from: addDays(thursday, -6)
 const weekRe = (week?: number) => new RegExp(`tuần\\s*0*${week ?? '\\d+'}(?!\\d)`, 'i');
 const settingKey = (rule: ReportRule) => `recurring_report:${rule.epicKey}`;
 const isActiveMember = (projectId: number, userId: number | null) => !!userId && !!get(
-  `SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.is_active = 1`, projectId, userId);
+  `SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.on_staff = 1`, projectId, userId);
 
 /** Sinh task của kỳ đến hạn cho một quy tắc; trả về mã task mới, không sinh thì trả về null */
 export function runReportRule(rule: ReportRule, at = new Date()): string | null {

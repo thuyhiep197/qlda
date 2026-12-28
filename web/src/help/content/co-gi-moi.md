@@ -9,6 +9,7 @@ Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử d
 
 ## 28/12/2026 — Tài khoản đã khóa không còn trong danh sách chọn
 - Người đã khóa tài khoản (đã nghỉ) không còn trong các ô chọn người và không hiện trên sơ đồ **Phòng ban & Nhân sự**. Họ vẫn thuộc phòng ban cũ, dữ liệu giữ nguyên và người quản lý vẫn xem được. Mở khóa thì hiện lại như trước.
+- Tài khoản **tự khóa do nhập sai mật khẩu** không tính là đã nghỉ: vẫn chọn được và vẫn hiện trên sơ đồ. Màn **Người dùng** ghi trạng thái riêng là **Khóa do sai mật khẩu**.
 - Việc, khách hàng, dự án đang gắn với họ ghi tên kèm **(đã khóa)**. Ô lọc theo người thực hiện vẫn có họ, xếp cuối, để tìm việc cần bàn giao. Xem [Người dùng](/help/qt-nguoi-dung).
 
 ## 28/12/2026 — Quản lý xem công việc, khách hàng, dự án của nhân viên

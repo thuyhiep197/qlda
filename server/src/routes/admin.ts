@@ -17,7 +17,7 @@ const need = (perm: string) => (req: Request, _res: Response, next: NextFunction
 
 const r = Router();
 
-const USER_COLS = `id, username, full_name, email, avatar, is_admin, is_active, must_change_password, created_at, last_login_at, department_id, positions,
+const USER_COLS = `id, username, full_name, email, avatar, is_admin, is_active, password_locked, on_staff, must_change_password, created_at, last_login_at, department_id, positions,
   default_role_id, (SELECT name FROM roles WHERE roles.id = users.default_role_id) AS default_role_name,
   (SELECT CASE WHEN pd.id IS NULL OR pd.parent_id IS NULL THEN d.name ELSE pd.name || ' › ' || d.name END FROM departments d LEFT JOIN departments pd ON pd.id = d.parent_id
     WHERE d.id = users.department_id) AS department_name`;
@@ -62,15 +62,15 @@ r.get('/users/basic', (_req, res) => {
       COALESCE(pd.position, d.position) * 100 + d.position AS department_order, u.positions
     FROM users u LEFT JOIN roles r ON r.id = u.default_role_id LEFT JOIN departments d ON d.id = u.department_id
       LEFT JOIN departments pd ON pd.id = d.parent_id
-    WHERE u.is_active = 1 AND u.is_admin = 0 AND COALESCE(r.is_admin, 0) = 0 ORDER BY u.full_name`);
+    WHERE u.on_staff = 1 AND u.is_admin = 0 AND COALESCE(r.is_admin, 0) = 0 ORDER BY u.full_name`);
   // Vị trí của tài khoản (lọc người theo vai trò) và mã vị trí (KD, AM, BA, DEV, HC, BGĐ) hiện cạnh tên trong hành trình khách hàng
   res.json(users.map((u: any) => { const { avatar, ...user } = u; return { ...user, positions: (u.positions ?? '').split(',').filter(Boolean), position_codes: positionCodes(u.positions), department_code: primaryCode(u.positions), avatar_url: avatarUrl(avatar) }; }));
 });
 
-/** Tài khoản đã khóa (chỉ họ tên, vị trí): ghi "(đã khóa)" cạnh người đang được chọn từ trước và trong ô lọc — không dùng để chọn mới */
+/** Tài khoản đã khóa do nghỉ việc (chỉ họ tên, vị trí; không gồm tự khóa do sai mật khẩu): ghi "(đã khóa)" cạnh người đang được chọn từ trước và trong ô lọc — không dùng để chọn mới */
 r.get('/users/locked', (_req, res) => {
   res.json(all<any>(`SELECT u.id, u.full_name, u.positions FROM users u LEFT JOIN roles r ON r.id = u.default_role_id
-    WHERE u.is_active = 0 AND u.is_admin = 0 AND COALESCE(r.is_admin, 0) = 0 ORDER BY u.full_name`)
+    WHERE u.on_staff = 0 AND u.is_admin = 0 AND COALESCE(r.is_admin, 0) = 0 ORDER BY u.full_name`)
     .map((u) => ({ ...u, positions: (u.positions ?? '').split(',').filter(Boolean) })));
 });
 
@@ -135,7 +135,8 @@ r.patch('/users/:id', need('user.edit'), (req, res) => {
   if (roleId && roleId !== u.default_role_id) checkAssignableRole(req.user, roleId, id);
   // Phòng ban + vị trí: là một phần của Tài khoản – Sửa, như khi tạo tài khoản
   const placing = b.department_id !== undefined || b.positions !== undefined;
-  if (b.is_active === false && u.is_active) requireUserPerm(req.user, 'user.delete');
+  // Đang tự khóa do sai mật khẩu mà gửi khóa = chuyển thành khóa do nghỉ việc
+  if (b.is_active === false && u.on_staff) requireUserPerm(req.user, 'user.delete');
   if (id === req.user.id && (b.is_active === false || (u.is_admin && !isAdmin))) {
     throw badRequest('Không thể tự khóa hoặc tự rời nhóm Quản trị hệ thống');
   }
@@ -153,6 +154,8 @@ r.patch('/users/:id', need('user.edit'), (req, res) => {
       roleId,
       id);
     run('UPDATE project_members SET role_id = ? WHERE user_id = ?', accountRoleId(id), id);
+    // Quản trị khóa = nghỉ việc; mở khóa thì hết cả hai loại khóa
+    if (b.is_active !== undefined) run('UPDATE users SET password_locked = 0 WHERE id = ?', id);
     // Mở khóa → đếm lại số lần sai mật khẩu từ đầu
     if (b.is_active === true && !u.is_active) run('UPDATE users SET failed_logins = 0 WHERE id = ?', id);
     // Phòng ban + vị trí (gửi kèm thì cập nhật; bỏ trống phòng ban = chưa xếp phòng)
@@ -165,6 +168,7 @@ r.patch('/users/:id', need('user.edit'), (req, res) => {
   const changes: Record<string, unknown> = {};
   if (!!after.is_admin !== !!u.is_admin) changes.quan_tri_he_thong = after.is_admin ? 'CẤP' : 'GỠ';
   if (!!after.is_active !== !!u.is_active) changes.tai_khoan = after.is_active ? 'Mở khóa' : 'Khóa';
+  else if (u.on_staff && !after.on_staff) changes.tai_khoan = 'Khóa';
   if (after.default_role_id !== u.default_role_id) changes.nhom = `${get('SELECT name FROM roles WHERE id = ?', u.default_role_id)?.name ?? '—'} → ${get('SELECT name FROM roles WHERE id = ?', after.default_role_id)?.name ?? '—'}`;
   if (after.full_name !== u.full_name) changes.ho_ten = `${u.full_name} → ${after.full_name}`;
   if (after.email !== u.email) changes.email = `${u.email ?? '—'} → ${after.email ?? '—'}`;

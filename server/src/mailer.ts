@@ -84,7 +84,7 @@ function pathOf(n: { issue_key: string | null; customer_id: number | null; link:
 
 /** Nội dung email cho các thông báo ids; null = không gửi (tài khoản khóa, chưa có email, việc giao đã bị hủy cùng giao dịch) */
 export function assignedMail(userId: number, ids: number[]): Mail | null {
-  const user = get<{ full_name: string; email: string | null }>('SELECT full_name, email FROM users WHERE id = ? AND is_active = 1', userId);
+  const user = get<{ full_name: string; email: string | null }>('SELECT full_name, email FROM users WHERE id = ? AND on_staff = 1', userId);
   const to = user?.email?.trim();
   if (!isEmail(to)) return null;
   const rows = all<any>(`SELECT n.text, n.link, n.customer_id, i.key AS issue_key, a.full_name AS actor FROM notifications n

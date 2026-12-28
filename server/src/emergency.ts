@@ -32,7 +32,7 @@ const findUser = () => {
 if (cmd === 'restore') {
   const u = findUser();
   const pw = `${crypto.randomBytes(6).toString('base64url')}${crypto.randomInt(10, 99)}Aa`;
-  run('UPDATE users SET is_active = 1, failed_logins = 0, password_hash = ?, must_change_password = 1, token_version = token_version + 1 WHERE id = ?', hashPassword(pw), u.id);
+  run('UPDATE users SET is_active = 1, password_locked = 0, failed_logins = 0, password_hash = ?, must_change_password = 1, token_version = token_version + 1 WHERE id = ?', hashPassword(pw), u.id);
   // Chỉ tài khoản admin được đưa (lại) vào nhóm Quản trị hệ thống; tài khoản khác chỉ mở khóa và đặt mật khẩu tạm
   const isAdminAccount = u.username === ADMIN_USERNAME;
   if (isAdminAccount) {
@@ -42,7 +42,7 @@ if (cmd === 'restore') {
   console.log(`Đã khôi phục tài khoản ${u.username}. Mật khẩu tạm: ${pw}\nĐăng nhập rồi đổi mật khẩu ngay.`);
 } else if (cmd === 'lock') {
   const u = findUser();
-  run('UPDATE users SET is_active = 0, token_version = token_version + 1 WHERE id = ?', u.id);
+  run('UPDATE users SET is_active = 0, password_locked = 0, token_version = token_version + 1 WHERE id = ?', u.id);
   log('emergency_lock', u.username, 'Khóa tài khoản và thu hồi mọi phiên');
   console.log(`Đã khóa tài khoản ${u.username} và thu hồi mọi phiên đăng nhập.`);
 } else if (cmd === 'logout-all') {

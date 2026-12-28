@@ -244,9 +244,9 @@ const issueKey = (id: number | null) => (id ? get('SELECT key FROM issues WHERE 
 // ---------------------------------------------------------------------------
 // Kiểm tra dữ liệu
 // ---------------------------------------------------------------------------
-/** Thành viên dự án đang hoạt động (đã khóa tài khoản thì không giao mới được) */
+/** Thành viên dự án còn làm việc (đã khóa do nghỉ thì không giao mới được) */
 function isMember(projectId: number, userId: number) {
-  return !!get('SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.is_active = 1', projectId, userId) ||
+  return !!get('SELECT 1 FROM project_members pm JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? AND pm.user_id = ? AND u.on_staff = 1', projectId, userId) ||
     !!get('SELECT 1 FROM users WHERE id = ? AND is_admin = 1 AND is_active = 1', userId);
 }
 

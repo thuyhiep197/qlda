@@ -89,7 +89,7 @@ export function runImport(user: AuthUser, projectId: number, perms: Set<Permissi
   // Danh mục tra cứu của dự án
   const members = all<{ id: number; username: string; full_name: string; email: string | null }>(
     `SELECT u.id, u.username, u.full_name, u.email FROM project_members pm JOIN users u ON u.id = pm.user_id
-     WHERE pm.project_id = ? AND u.is_active = 1`, projectId);
+     WHERE pm.project_id = ? AND u.on_staff = 1`, projectId);
   const memberBy = new Map<string, number>();
   for (const m of members) {
     for (const k of [m.username, m.full_name, m.email]) if (k && !memberBy.has(fold(k))) memberBy.set(fold(k), m.id);

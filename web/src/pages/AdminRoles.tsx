@@ -30,12 +30,12 @@ function UsersTab({ tabs }: { tabs: React.ReactNode }) {
   const { data: me } = useMe();
   // Có Người dùng – Xem: danh sách đầy đủ (kèm số quyền riêng); chỉ có Phân quyền – Xem: danh sách rút gọn tài khoản đang hoạt động
   const full = hasPerm(me, 'user.view');
-  const { data: users } = useQuery<(UserBasic & Partial<Pick<User, 'is_active' | 'extra_permissions'>>)[]>({
+  const { data: users } = useQuery<(UserBasic & Partial<Pick<User, 'on_staff' | 'extra_permissions'>>)[]>({
     queryKey: full ? ['users'] : ['users-basic'], queryFn: () => api.get(full ? '/users' : '/users/basic') });
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
-  const list = (users ?? []).filter((u) => u.is_active !== 0 && (!q.trim() || fold(`${u.full_name} ${u.username} ${u.default_role_name ?? ''}`).includes(fold(q.trim()))));
+  const list = (users ?? []).filter((u) => u.on_staff !== 0 && (!q.trim() || fold(`${u.full_name} ${u.username} ${u.default_role_name ?? ''}`).includes(fold(q.trim()))));
   const cur = list.find((u) => u.id === selected) ?? list[0];
   const pick = (id: number) => {
     if (dirty && !confirm('Người dùng hiện tại có thay đổi chưa lưu. Bỏ thay đổi?')) return;

@@ -103,3 +103,38 @@ test('new passwords may not contain Vietnamese accented letters', async () => {
   run('INSERT INTO users(username, full_name, password_hash) VALUES (?, ?, ?)', 'cudau', 'cudau', hashPassword('Mậtkhẩu2026'));
   assert.equal((await login('cudau', 'Mậtkhẩu2026')).status, 200);
 });
+
+test('locked by wrong passwords is still on staff; locked by an admin is not', async () => {
+  const id = user('khoa9');
+  const state = () => ({ ...get<any>('SELECT is_active, password_locked, on_staff FROM users WHERE id = ?', id) });
+  const listed = async (url: string) => (await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api${url}`, { headers: { 'x-user': String(admin) } })).json() as any[]).some((u) => u.id === id);
+  // Đã sai 4 lần, sai thêm lần thứ 5 (không gửi đủ 5 lần để khỏi chạm giới hạn theo IP của các bài trên)
+  const lock = async () => { run('UPDATE users SET failed_logins = ? WHERE id = ?', MAX_FAILED_LOGINS - 1, id); assert.match((await login('khoa9', 'sai-cuoi')).body.error, /đã bị khóa do nhập sai/); };
+  await lock();
+  assert.deepEqual(state(), { is_active: 0, password_locked: 1, on_staff: 1 });
+  assert.deepEqual([await listed('/users/basic'), await listed('/users/locked')], [true, false]);
+  assert.equal((await login('khoa9', 'Dung2026x')).status, 403, 'still cannot sign in');
+  // Nghỉ việc khi đang tự khóa
+  assert.equal((await api('PATCH', `/users/${id}`, { is_active: false }, admin)).status, 200);
+  assert.deepEqual(state(), { is_active: 0, password_locked: 0, on_staff: 0 });
+  assert.deepEqual([await listed('/users/basic'), await listed('/users/locked')], [false, true]);
+  // Sửa thông tin khác không đổi loại khóa; mở khóa thì trở lại bình thường
+  assert.equal((await api('PATCH', `/users/${id}`, { full_name: 'Khoa 9' }, admin)).status, 200);
+  assert.equal(state().on_staff, 0);
+  assert.equal((await api('PATCH', `/users/${id}`, { is_active: true }, admin)).status, 200);
+  assert.deepEqual(state(), { is_active: 1, password_locked: 0, on_staff: 1 });
+});
+
+test('upgrade: accounts already locked are told apart by the last lock in the security log', async () => {
+  const { migrate: again, db } = await import('./db.ts');
+  const log = (action: string, target: string, detail: string) => run("INSERT INTO audit_log(at, username, action, target, detail) VALUES ('2026-12-01', 'x', ?, ?, ?)", action, target, detail);
+  const ids = ['cu-sai', 'cu-nghi', 'cu-dat-lai', 'cu-sai-roi-nghi'].map((n) => user(n));
+  for (const id of ids) run('UPDATE users SET is_active = 0 WHERE id = ?', id);
+  run('UPDATE users SET failed_logins = 5 WHERE id = ?', ids[0]);
+  log('user_updated', 'cu-nghi', '{"tai_khoan":"Khóa"}');
+  log('account_locked', 'cu-dat-lai', 'Sai mật khẩu 5 lần liên tiếp'); // đã đặt lại mật khẩu nên số lần sai về 0
+  log('account_locked', 'cu-sai-roi-nghi', 'Sai'); log('user_updated', 'cu-sai-roi-nghi', '{"tai_khoan":"Mở khóa"}'); log('user_updated', 'cu-sai-roi-nghi', '{"tai_khoan":"Khóa"}');
+  db.exec('PRAGMA user_version = 37');
+  again();
+  assert.deepEqual(ids.map((id) => get<any>('SELECT on_staff FROM users WHERE id = ?', id).on_staff), [1, 0, 1, 0]);
+});

@@ -62,7 +62,7 @@ r.get('/:key', (req, res) => {
     .filter((s) => canTransition(row.project_id, row.type, row.status_id, s.id)).map((s) => s.id);
   if (!next_status_ids.includes(row.status_id)) next_status_ids.unshift(row.status_id);
   const watcherList = withAvatar(all(`SELECT u.id, u.username, u.full_name, u.avatar FROM issue_watchers w JOIN users u ON u.id = w.user_id
-    WHERE w.issue_id = ? AND u.is_active = 1 ORDER BY u.full_name`, row.id), 'avatar', 'avatar_url');
+    WHERE w.issue_id = ? AND u.on_staff = 1 ORDER BY u.full_name`, row.id), 'avatar', 'avatar_url');
   res.json({
     ...issue, children, comments, attachments, links, history,
     watchers: watcherList, watching: watcherList.some((w) => w.id === req.user.id),
@@ -233,7 +233,7 @@ r.post('/:key/watchers', (req, res) => {
   const userId = req.body?.user_id ? Number(req.body.user_id) : req.user.id;
   if (userId !== req.user.id) {
     if (!canEditIssue(req.user, perms, row)) throw forbidden('Bạn không có quyền thêm người theo dõi');
-    const ok = get(`SELECT 1 FROM users u WHERE u.id = ? AND u.is_active = 1 AND (u.is_admin = 1 OR EXISTS
+    const ok = get(`SELECT 1 FROM users u WHERE u.id = ? AND u.on_staff = 1 AND (u.is_admin = 1 OR EXISTS
       (SELECT 1 FROM project_members pm WHERE pm.project_id = ? AND pm.user_id = u.id))`, userId, row.project_id);
     if (!ok) throw badRequest('Người dùng không thuộc dự án');
   }
