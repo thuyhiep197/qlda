@@ -23,7 +23,7 @@ Mã vị trí (KD, AM, BA, DEV, Tester, HC, BGĐ) hiện cạnh tên người tr
 1. **Tìm nhân sự, vị trí** — lọc nhanh người trong sơ đồ.
 2. **+ Thêm phòng ban**.
 3. **+ Xếp người vào phòng** — đưa một tài khoản chưa có phòng ban vào phòng.
-4. **Ô phòng ban / nhóm** — tên, mã, số nhân sự, số nhóm bên trong; các nút **Thêm nhóm / bộ phận**, **Thêm nhân sự**, **Sửa**, **Xóa**. Bên dưới là từng người với mã vị trí, tên đăng nhập và người quản lý (nếu có).
+4. **Ô phòng ban / nhóm** — tên, mã, số nhân sự, số nhóm bên trong, người quản lý; các nút **Thêm nhóm / bộ phận**, **Thêm nhân sự**, **Sửa**, **Xóa**. Bên dưới là từng người với mã vị trí và tên đăng nhập.
 
 Sơ đồ phòng ban chỉ hiện khi có quyền **Phòng ban – Xem**; danh sách người chỉ hiện khi có **Nhân sự – Xem** (chỉ có Nhân sự – Xem thì thấy danh sách nhân sự kèm tên phòng ban, không có sơ đồ). Cuối trang có ô **Tài khoản chưa xếp phòng ban** liệt kê những tài khoản chưa thuộc phòng nào.
 
@@ -49,14 +49,26 @@ Khi thêm người vào một nhóm có mã kết thúc bằng SALE, AM, DEV, BA
 ### Thêm phòng ban, nhóm / bộ phận
 
 1. Bấm **+ Thêm phòng ban** (hoặc biểu tượng **Thêm nhóm / bộ phận** trên ô một phòng để thêm nhóm bên trong phòng đó).
-2. Nhập **Tên phòng ban**, **Mã** (không trùng, VD `P.KD`), chọn **Trực thuộc**.
+2. Nhập **Tên phòng ban**, **Mã** (không trùng, VD `P.KD`), chọn **Trực thuộc** và **Người quản lý**.
 3. Bấm **Thêm**.
 :::
 
 :::perm department.edit
 ### Sửa phòng ban
 
-Bấm biểu tượng **Sửa** (cây bút) trên ô phòng ban, đổi tên, mã hoặc phòng ban trực thuộc, rồi **Lưu**.
+Bấm biểu tượng **Sửa** (cây bút) trên ô phòng ban, đổi tên, mã, phòng ban trực thuộc hoặc người quản lý, rồi **Lưu**.
+
+### Chọn người quản lý của phòng ban, nhóm
+
+1. Bấm biểu tượng **Sửa** (cây bút) trên ô phòng ban.
+2. Ở **Người quản lý**, bấm **+ Thêm…** rồi chọn người (người trong phòng xếp lên trước). Chọn được nhiều người, VD trưởng phòng và phó phòng; bấm **×** cạnh tên để bỏ.
+3. Bấm **Lưu**. Có tác dụng ngay.
+
+Người quản lý thấy khách hàng, dự án, công việc của:
+- người xếp thẳng vào phòng đó;
+- người quản lý các nhóm ngay bên dưới, không gồm nhân viên trong các nhóm đó.
+
+Điều kiện là có quyền **Xem** của phân hệ tương ứng, xem [Phân quyền](/help/qt-phan-quyen). Người quản lý chuyển sang phòng khác hoặc bị bỏ khỏi phòng thì thôi quản lý phòng cũ.
 :::
 
 :::perm department.delete
@@ -70,15 +82,15 @@ Bấm biểu tượng **Xóa** (thùng rác) trên ô phòng ban. Chỉ xóa đ�
 
 1. Bấm **+ Xếp người vào phòng**, biểu tượng **Thêm nhân sự** (+) trên ô một phòng, hoặc bấm tên người trong ô **Tài khoản chưa xếp phòng ban**.
 2. Chọn **Tài khoản** (chỉ liệt kê tài khoản chưa thuộc phòng nào), **Phòng ban**, tích **Vị trí** (ít nhất một).
-3. Chọn **Quản lý** nếu có (người cùng phòng xếp lên trước) — người này thấy khách hàng, dự án, công việc của nhân sự, xem [Phân quyền](/help/qt-phan-quyen). Ghi **Ghi chú** (VD TTS, CTV).
+3. Ghi **Ghi chú** nếu cần (VD TTS, CTV).
 4. Bấm **Thêm**.
 :::
 
 :::perm staff.edit
-### Sửa phòng ban, vị trí, quản lý của một người
+### Sửa phòng ban, vị trí của một người
 
 1. Bấm vào tên người trong sơ đồ.
-2. Đổi **Phòng ban**, **Vị trí**, **Quản lý**, **Ghi chú**. Đổi sang phòng khác thì các vị trí không thuộc phòng mới được tự bỏ tích — kiểm tra lại **Vị trí** trước khi bấm **Lưu**.
+2. Đổi **Phòng ban**, **Vị trí**, **Ghi chú**. Đổi sang phòng khác thì các vị trí không thuộc phòng mới được tự bỏ tích — kiểm tra lại **Vị trí** trước khi bấm **Lưu**.
 3. Bấm **Lưu**.
 
 Quyền này cũng mở ô Phòng ban / Vị trí trong hộp thoại Sửa tài khoản ở màn Người dùng.

@@ -15,7 +15,7 @@ Mục **Công việc** trên thanh bên gom công việc ở các khách hàng v
 
 - **Công việc của tôi** (mặc định): việc bạn là người thực hiện.
 - **Việc tôi giao**: việc bạn tạo và giao cho người khác.
-- **Việc của nhân viên**: việc nhân viên bạn quản lý trực tiếp được giao hoặc đã giao. Chỉ có khi bạn là **Quản lý** của ít nhất một người ở Phòng ban & Nhân sự.
+- **Việc của nhân viên**: việc nhân viên bạn quản lý trực tiếp được giao hoặc đã giao. Chỉ có khi bạn là **Người quản lý** của phòng ban, nhóm có ít nhất một nhân viên.
 - **Tất cả công việc**: việc của mọi nhân viên. Chỉ có khi bạn có quyền **Công việc – Xem tất cả** (phân hệ Công việc).
 
 ## Đọc bảng

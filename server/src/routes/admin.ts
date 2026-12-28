@@ -1,6 +1,7 @@
 import { positionCodes, primaryCode } from '../positions.ts';
 import { Router } from 'express';
 import { all, get, now, run, tx } from '../db.ts';
+import { leaveDepartment } from '../team.ts';
 import { revokeAllApiKeys } from '../api-keys.ts';
 import type { NextFunction, Request, Response } from 'express';
 import { hashPassword } from '../auth.ts';
@@ -161,7 +162,8 @@ r.patch('/users/:id', need('user.edit'), (req, res) => {
     // Phòng ban + vị trí (gửi kèm thì cập nhật; bỏ trống phòng ban = chưa xếp phòng)
     if (placing) {
       const place = cleanPlacement({ department_id: u.department_id, positions: u.positions, note: u.staff_note, ...b }, false);
-      run('UPDATE users SET department_id = ?, positions = ?, manager_id = CASE WHEN ? IS NULL THEN NULL ELSE manager_id END WHERE id = ?', place.department_id, place.positions, place.department_id, id);
+      run('UPDATE users SET department_id = ?, positions = ? WHERE id = ?', place.department_id, place.positions, id);
+      leaveDepartment(id, u.department_id, place.department_id);
     }
   });
   const after = get('SELECT * FROM users WHERE id = ?', id);
@@ -208,7 +210,7 @@ const USER_WORK_REFS: [string, string][] = [
   ['tài liệu nội bộ', 'SELECT 1 FROM doc_folders WHERE created_by = ?1 UNION ALL SELECT 1 FROM doc_files WHERE uploader_id = ?1'],
   ['bài hướng dẫn', 'SELECT 1 FROM help_articles WHERE updated_by = ?1'],
   ['thông báo đã gửi cho người khác', 'SELECT 1 FROM notifications WHERE actor_id = ?1 AND user_id <> ?1'],
-  ['quản lý trực tiếp của người khác', 'SELECT 1 FROM users WHERE manager_id = ?1'],
+  ['quản lý phòng ban', 'SELECT 1 FROM department_managers WHERE user_id = ?1'],
 ];
 
 /**

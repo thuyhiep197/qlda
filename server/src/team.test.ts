@@ -17,8 +17,13 @@ const { userPermissions } = await import('./permissions.ts');
 const express = (await import('express')).default;
 
 const role = (name: string, perms: string[]) => run('INSERT INTO roles(name, permissions) VALUES (?, ?)', name, JSON.stringify(perms)).id;
-const user = (name: string, perms: string[], manager: number | null = null) =>
-  run("INSERT INTO users(username, full_name, password_hash, default_role_id, manager_id) VALUES (?, ?, 'x', ?, ?)", name, name, role(`r-${name}`, perms), manager).id;
+const dept = (code: string, parent: number | null = null) => run('INSERT INTO departments(code, name, parent_id) VALUES (?, ?, ?)', code, code, parent).id;
+const manage = (dep: number, u: number) => run('INSERT INTO department_managers(department_id, user_id) VALUES (?, ?)', dep, u);
+const led = new Map<number, number>(); // phòng do mỗi người quản lý
+const user = (name: string, perms: string[], manager: number | null = null) => {
+  if (manager && !led.has(manager)) { led.set(manager, dept(`T-${manager}`)); manage(led.get(manager)!, manager); }
+  return run("INSERT INTO users(username, full_name, password_hash, default_role_id, department_id) VALUES (?, ?, 'x', ?, ?)", name, name, role(`r-${name}`, perms), manager ? led.get(manager)! : null).id;
+};
 const VIEW = ['customer.view', 'sales_project.view', 'ctalk.view', 'task_screen.view', 'project.view', 'issue.view'];
 const director = user('director', VIEW);
 const manager = user('manager', [...VIEW, 'customer.edit', 'task_screen.create', 'task_screen.edit'], director);
@@ -119,8 +124,24 @@ test('the direct manager can be assigned and mentioned; notices follow the same 
   assert.deepEqual([add(`task:${given}`, a), add(`info:${pa}`, a), add('info', a), add(`task:${other}`, d), add('info', c)].map(seen), [true, true, true, false, false]);
 });
 
-test('changing Quản lý takes effect at once', async () => {
-  run('UPDATE users SET manager_id = ? WHERE id = ?', viewer, staff);
+test('department managers: own department plus managers of the groups right below, several managers alike', async () => {
+  const { reportIds, managersOf } = await import('./team.ts');
+  const root = dept('X-ROOT'), room = dept('X-ROOM', root), dev = dept('X-DEV', room), ba = dept('X-BA', room);
+  const put = (name: string, dep: number) => { const id = user(name, VIEW); run('UPDATE users SET department_id = ? WHERE id = ?', dep, id); return id; };
+  const boss = put('x-boss', root), head = put('x-head', room), deputy = put('x-deputy', room), direct = put('x-direct', room);
+  const devLead = put('x-devlead', dev), devStaff = put('x-dev', dev), baStaff = put('x-ba', ba);
+  manage(root, boss); manage(room, head); manage(room, deputy); manage(dev, devLead);
+  assert.deepEqual(reportIds(head), [deputy, direct, devLead], 'not the staff inside groups, not a group without a manager');
+  assert.deepEqual(reportIds(deputy), [head, direct, devLead]);
+  assert.deepEqual(reportIds(devLead), [devStaff]);
+  assert.deepEqual(reportIds(boss), [head, deputy]);
+  assert.deepEqual(reportIds(devStaff), []);
+  const up = (id: number) => managersOf([id]).map((m) => m.id).sort((x, y) => x - y);
+  assert.deepEqual([up(devStaff), up(devLead), up(head), up(baStaff), up(boss)], [[devLead], [head, deputy], [boss, deputy], [], []], 'the same rule seen from below');
+});
+
+test('changing the department manager takes effect at once', async () => {
+  run('UPDATE department_managers SET user_id = ? WHERE department_id = ?', viewer, led.get(manager)!);
   assert.deepEqual(await names(manager, '/customers'), []);
   assert.deepEqual(accessibleProjectIds(U(manager)), []);
   assert.deepEqual(await names(viewer, '/customers'), ['Sở A', 'Sở B', 'Sở C', 'Sở D'], 'reports side plus own task at Sở D');

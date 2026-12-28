@@ -7,13 +7,18 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 28/12/2026 — Chọn người quản lý theo phòng ban
+- Mỗi phòng ban, nhóm chọn được một hoặc nhiều **Người quản lý** ở nút **Sửa** trên sơ đồ **Phòng ban & Nhân sự**. Ô phòng nào chưa có thì ghi **Chưa chọn quản lý**.
+- Người quản lý thấy khách hàng, dự án, công việc của người xếp thẳng vào phòng và của người quản lý các nhóm ngay bên dưới, theo quyền **Xem** đang có.
+- Ô **Quản lý** ở từng nhân sự đã bỏ. Xem [Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su).
+
 ## 28/12/2026 — Tài khoản đã khóa không còn trong danh sách chọn
 - Người đã khóa tài khoản (đã nghỉ) không còn trong các ô chọn người và không hiện trên sơ đồ **Phòng ban & Nhân sự**. Họ vẫn thuộc phòng ban cũ, dữ liệu giữ nguyên và người quản lý vẫn xem được. Mở khóa thì hiện lại như trước.
 - Tài khoản **tự khóa do nhập sai mật khẩu** không tính là đã nghỉ: vẫn chọn được và vẫn hiện trên sơ đồ. Màn **Người dùng** ghi trạng thái riêng là **Khóa do sai mật khẩu**.
 - Việc, khách hàng, dự án đang gắn với họ ghi tên kèm **(đã khóa)**. Ô lọc theo người thực hiện vẫn có họ, xếp cuối, để tìm việc cần bàn giao. Xem [Người dùng](/help/qt-nguoi-dung).
 
 ## 28/12/2026 — Quản lý xem công việc, khách hàng, dự án của nhân viên
-- Người được chọn ở ô **Quản lý** của một nhân sự (Quản trị → Phòng ban & Nhân sự) thấy khách hàng, dự án, công việc của nhân sự đó, khi có quyền **Xem** của phân hệ tương ứng. Chỉ tính cấp trực tiếp. Các quyền Thêm, Sửa, Xóa đang có áp dụng luôn trên phần này.
+- Người quản lý thấy khách hàng, dự án, công việc của nhân viên mình quản lý trực tiếp, khi có quyền **Xem** của phân hệ tương ứng. Các quyền Thêm, Sửa, Xóa đang có áp dụng luôn trên phần này.
 - Màn **Công việc** có thêm danh sách **Việc của nhân viên**. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
 
 ## 25/12/2026 — Giao việc từ khách hàng

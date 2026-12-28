@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FolderPlus, Pencil, Plus, Search, Trash2, UserRound } from 'lucide-react';
+import { FolderPlus, Pencil, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { api, refreshAll } from '../api';
-import { hasPerm, useDepartments, useLockedUsers, useMe, useStaff, useUsersBasic } from '../hooks';
+import { hasPerm, useDepartments, useMe, useUsersBasic } from '../hooks';
 import type { Department, StaffMember, StaffPosition } from '../types';
 import { fold } from '../customer-filter';
 import { STAFF_POSITION_LABELS } from '../util';
 import { Modal, Spinner, toast, toastError } from '../components/ui';
-import { lockedLabel } from '../people';
+import { lockedLabel, personLabel } from '../people';
+import { SearchSelect } from '../components/SearchSelect';
 import { HelpButton } from '../help/HelpMenu';
 
 const posLabel = (p: string) => STAFF_POSITION_LABELS.find((x) => x.key === p);
@@ -70,6 +71,7 @@ export default function AdminOrg() {
           </div>
           {canDep.create && level > 0 && <button className="icon-btn" aria-label={`Thêm nhóm vào ${d.name}`} data-tip="Thêm nhóm / bộ phận" onClick={() => setEditDep({ parent_id: d.id })}><FolderPlus size={14} /></button>}
           {actions(d, level > 1 ? 'nhóm' : 'phòng ban')}
+          {d.managers && <div className="small org-managers">{d.managers.length ? <>Quản lý: {d.managers.map((m) => (m.locked ? lockedLabel(m.full_name) : m.full_name)).join(', ')}</> : <span className="warn-text">Chưa chọn quản lý</span>}</div>}
         </div>
         {seeStaff && (own > 0 || !kids.length) && <div className="org-staff">
           {people(d)}
@@ -129,7 +131,6 @@ function StaffRow({ x, onEdit, onDelete }: { x: StaffMember; onEdit?: () => void
       <UserRound size={14} className="muted" />
       <div className="grow" style={{ minWidth: 0 }}>
         <div className="ellipsis">{x.full_name}{x.note && <span className="muted small"> ({x.note})</span>}</div>
-        {x.manager_name && <div className="muted small ellipsis">Quản lý: {x.manager_locked ? lockedLabel(x.manager_name) : x.manager_name}</div>}
         <div className="row gap-xs" style={{ flexWrap: 'wrap' }}>
           {x.positions.split(',').filter(Boolean).map((p) => <span key={p} className="unit-chip">{posLabel(p)?.code ?? p}</span>)}
           {x.username && <span className="muted small">@{x.username}</span>}
@@ -144,10 +145,17 @@ function DepModal({ d, deps, onClose }: { d: Partial<Department>; deps: Departme
   const [code, setCode] = useState(d.code ?? '');
   const [name, setName] = useState(d.name ?? '');
   const [parent, setParent] = useState(d.parent_id ? String(d.parent_id) : '');
+  const { data: users } = useUsersBasic();
+  const [managers, setManagers] = useState((d.managers ?? []).map((m) => ({ id: m.id, name: m.locked ? lockedLabel(m.full_name) : m.full_name })));
+  // Người trong phòng lên trước, rồi đến người phòng khác
+  const inDep = (id: number | null | undefined) => Number(!!d.id && id === d.id);
+  const choices = (users ?? []).filter((u) => !managers.some((m) => m.id === u.id))
+    .sort((a, b) => inDep(b.department_id) - inDep(a.department_id) || a.full_name.localeCompare(b.full_name, 'vi'));
+  const addManager = (id: number) => { const u = users?.find((x) => x.id === id); if (u) setManagers([...managers, { id, name: personLabel(u) }]); };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      const body = { code, name, parent_id: parent || null };
+      const body = { code, name, parent_id: parent || null, manager_ids: managers.map((m) => m.id) };
       if (d.id) await api.patch(`/departments/${d.id}`, body); else await api.post('/departments', body);
       toast('Đã lưu');
       await refreshAll();
@@ -167,6 +175,17 @@ function DepModal({ d, deps, onClose }: { d: Partial<Department>; deps: Departme
             <option value="">— Cấp cao nhất —</option>
             {deps.filter((x) => x.id !== d.id).map((x) => <option key={x.id} value={x.id}>{depPath(deps, x)}</option>)}
           </select></label>
+        <div className="field"><span>Người quản lý <small className="muted">(chọn một hoặc nhiều)</small></span>
+          <div className="staff-picker">
+            {managers.map((m) => <span key={m.id} className="chip">{m.name}
+              <button type="button" aria-label={`Bỏ ${m.name}`} onClick={() => setManagers(managers.filter((x) => x.id !== m.id))}><X size={12} /></button></span>)}
+            <SearchSelect value="" onChange={(e) => e.target.value && addManager(Number(e.target.value))} aria-label="Thêm người quản lý">
+              <option value="">+ Thêm…</option>
+              {choices.map((u) => <option key={u.id} value={u.id}>{personLabel(u)}</option>)}
+            </SearchSelect>
+          </div>
+          <small className="muted">Xem được khách hàng, dự án, công việc của người trong phòng và của người quản lý các nhóm ngay bên dưới, theo quyền Xem đang có.</small>
+        </div>
       </form>
     </Modal>
   );
@@ -174,21 +193,10 @@ function DepModal({ d, deps, onClose }: { d: Partial<Department>; deps: Departme
 
 function StaffModal({ x, deps, onClose }: { x: Partial<StaffMember>; deps: Department[]; onClose: () => void }) {
   const { data: users } = useUsersBasic();
-  const { data: staff } = useStaff();
-  // Quản lý hiện tại đã khóa tài khoản: vẫn hiện để không bị bỏ mất khi lưu, người khác thì không chọn được
-  const { data: locked } = useLockedUsers();
-  const lockedManager = locked?.find((l) => l.id === x.manager_id);
   const depOf = (id: string) => deps.find((x2) => String(x2.id) === id);
-  // Phòng cấp phòng (con trực tiếp của Ban Giám đốc) chứa một phòng ban / nhóm — để xếp người cùng phòng lên trước
-  const depRoot = (id: number | null | undefined): number | null => {
-    let cur = deps.find((x2) => x2.id === id);
-    while (cur && cur.parent_id && deps.find((x2) => x2.id === cur!.parent_id)?.parent_id) cur = deps.find((x2) => x2.id === cur!.parent_id);
-    return cur?.id ?? null;
-  };
   const startDep = x.department_id ? String(x.department_id) : '';
   const [d, setD] = useState({
     note: x.note ?? '', user_id: x.user_id ? String(x.user_id) : '', department_id: startDep,
-    manager_id: x.manager_id ? String(x.manager_id) : '',
     // Thêm mới vào một nhóm: tích sẵn vị trí của nhóm (VD nhóm Sale → Sale)
     positions: (x.id ? (x.positions ?? '').split(',').filter(Boolean) : depOf(startDep)?.preset_position ? [depOf(startDep)!.preset_position!] : []) as StaffPosition[],
   });
@@ -204,7 +212,7 @@ function StaffModal({ x, deps, onClose }: { x: Partial<StaffMember>; deps: Depar
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      const body = { positions: d.positions.filter((p) => allowed.includes(p)), note: d.note, user_id: d.user_id || null, department_id: d.department_id || null, manager_id: d.manager_id || null };
+      const body = { positions: d.positions.filter((p) => allowed.includes(p)), note: d.note, user_id: d.user_id || null, department_id: d.department_id || null };
       if (x.id) await api.patch(`/staff/${x.id}`, body); else await api.post('/staff', body);
       toast(x.id ? 'Đã lưu' : 'Đã xếp vào phòng ban');
       await refreshAll();
@@ -235,15 +243,6 @@ function StaffModal({ x, deps, onClose }: { x: Partial<StaffMember>; deps: Depar
           </div>
           {dropped.length > 0 && <small className="warn-text">Vị trí {dropped.map((p) => STAFF_POSITION_LABELS.find((x2) => x2.key === p)?.label ?? p).join(', ')} không thuộc phòng ban này, sẽ bị bỏ khi lưu</small>}
         </div>
-        <label className="field"><span>Quản lý</span>
-          <select value={d.manager_id} onChange={(e) => setD({ ...d, manager_id: e.target.value })}>
-            <option value="">— Không có —</option>
-            {lockedManager && <option value={lockedManager.id}>{lockedLabel(lockedManager.full_name)}</option>}
-            {/* Người cùng phòng lên trước; không chọn được chính mình */}
-            {[...(staff ?? [])].filter((m) => m.id !== x.id)
-              .sort((a, b) => Number(depRoot(b.department_id) === depRoot(Number(d.department_id) || null)) - Number(depRoot(a.department_id) === depRoot(Number(d.department_id) || null)) || a.full_name.localeCompare(b.full_name, 'vi'))
-              .map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.department_name ? ` — ${m.department_name}` : ''}</option>)}
-          </select></label>
         <label className="field"><span>Ghi chú</span><input value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} placeholder="VD: TTS, CTV…" /></label>
       </form>
     </Modal>

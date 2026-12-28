@@ -51,6 +51,8 @@ export interface Department {
   id: number; code: string; name: string; parent_id: number | null; position: number; staff: StaffMember[];
   /** Vị trí được chọn khi thêm nhân sự vào phòng ban (VD Phòng Kinh doanh: kd, am); preset_position = vị trí tích sẵn của nhóm */
   allowed_positions: StaffPosition[]; preset_position: StaffPosition | null;
+  /** Người quản lý phòng ban / nhóm; locked = đã khóa do nghỉ. Không có khi không được xem nhân sự hoặc sửa phòng ban */
+  managers?: { id: number; full_name: string; locked: number }[];
 }
 
 export interface User extends UserBasic {
@@ -155,11 +157,6 @@ export interface StaffMember {
   /** Phòng ban (sơ đồ tổ chức) */
   department_id?: number | null;
   department_name?: string | null;
-  /** Quản lý trực tiếp (một nhân sự khác) */
-  manager_id?: number | null;
-  manager_name?: string | null;
-  /** Quản lý đã khóa tài khoản */
-  manager_locked?: number | null;
 }
 
 export interface ProjectSummary {

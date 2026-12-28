@@ -39,6 +39,7 @@ const ACTIONS: Record<string, { label: string; danger?: boolean }> = {
   customer_status_created: { label: 'Thêm tình trạng khách hàng' },
   customer_status_updated: { label: 'Sửa tình trạng khách hàng' },
   department_created: { label: 'Thêm phòng ban' },
+  department_updated: { label: 'Sửa quản lý, cấp trên của phòng ban' },
   department_deleted: { label: 'Xóa phòng ban' },
   geo_created: { label: 'Thêm địa chính' },
   geo_updated: { label: 'Sửa địa chính' },

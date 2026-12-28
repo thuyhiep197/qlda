@@ -1141,6 +1141,8 @@ a.cw-proj-link:hover { background: var(--hover); text-decoration: none; }
 .org-section-head { display: flex; align-items: center; gap: 2px; padding: 4px 2px; font-size: 13px; text-transform: none; border-bottom: 1px dashed var(--border); }
 .org-section .org-section { margin-left: 4px; }
 .org-empty { padding: 4px 6px; }
+.org-card-head { flex-wrap: wrap; }
+.org-managers { flex: 0 0 100%; margin-top: 2px; overflow-wrap: anywhere; }
 .org-card .org-staff { max-height: 520px; }
 /* Sơ đồ phân nhánh: phòng ban gọn, nhóm ngang hàng bên dưới */
 .org-tree { align-items: flex-start; }

@@ -847,6 +847,13 @@ const migrations: (string | (() => void))[] = [
    CREATE INDEX idx_customer_activities_task ON customer_activities(task_id);`,
   // v38: phân biệt tự khóa do nhập sai mật khẩu (vẫn đang làm) với khóa do nghỉ việc (người dùng chốt 28/12/2026).
   migrateV38,
+  // v39: người quản lý chọn theo phòng ban / nhóm, nhiều người (người dùng chốt 28/12/2026). users.manager_id (quản lý từng người) từ đây không dùng nữa, chỉ giữ dữ liệu cũ.
+  `CREATE TABLE IF NOT EXISTS department_managers (
+     department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     PRIMARY KEY (department_id, user_id)
+   );
+   CREATE INDEX IF NOT EXISTS idx_department_managers_user ON department_managers(user_id);`,
 ];
 
 /**

@@ -44,8 +44,8 @@ Ma trận xếp theo 3 cấp: **Phân hệ → Module → Chức năng**; mỗi 
 
 ### Quản lý xem của nhân viên
 
-- Người được chọn ở ô **Quản lý** của một nhân sự ([Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su)) tự thấy khách hàng, dự án, công việc của nhân sự đó khi có ô **Xem** của phân hệ tương ứng, không cần tích thêm ô nào.
-- Chỉ tính **cấp trực tiếp**: A quản lý B, B quản lý C thì A thấy của B, không thấy của C.
+- **Người quản lý** của một phòng ban, nhóm ([Phòng ban & Nhân sự](/help/qt-phong-ban-nhan-su)) tự thấy khách hàng, dự án, công việc của nhân viên khi có ô **Xem** của phân hệ tương ứng, không cần tích thêm ô nào.
+- Nhân viên gồm người xếp thẳng vào phòng đó và **người quản lý các nhóm ngay bên dưới**. VD quản lý Phòng Dự án thấy của người trong phòng và của quản lý nhóm Dev, BA, Tester, không thấy của nhân viên trong các nhóm đó.
 - Các ô **Thêm, Sửa, Xóa** của người quản lý áp dụng luôn trên phần này.
 - Tính theo phần nhân viên tham gia; nhân viên có **Xem tất cả** thì người quản lý không vì thế mà thấy tất cả.
 

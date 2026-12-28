@@ -15,13 +15,14 @@ const express = (await import('express')).default;
 
 const role = (name: string, perms: string[]) => run('INSERT INTO roles(name, permissions) VALUES (?, ?)', name, JSON.stringify(perms)).id;
 const dep = get<{ id: number }>("SELECT id FROM departments WHERE code = 'P.KD.SALE'")!.id;
-const user = (name: string, perms: string[], manager: number | null = null, active = 1) =>
-  run("INSERT INTO users(username, full_name, password_hash, default_role_id, manager_id, department_id, positions, is_active) VALUES (?, ?, 'x', ?, ?, ?, 'kd', ?)", name, name, role(`r-${name}`, perms), manager, dep, active).id;
-const boss = user('boss', ['department.view', 'department.delete', 'staff.view', 'staff.create', 'staff.edit', 'customer.view', 'customer.edit', 'sales_project.view',
+const user = (name: string, perms: string[], active = 1) =>
+  run("INSERT INTO users(username, full_name, password_hash, default_role_id, department_id, positions, is_active) VALUES (?, ?, 'x', ?, ?, 'kd', ?)", name, name, role(`r-${name}`, perms), dep, active).id;
+const boss = user('boss', ['department.view', 'department.edit', 'department.delete', 'staff.view', 'staff.create', 'staff.edit', 'customer.view', 'customer.edit', 'sales_project.view',
   'journey.view', 'journey.edit', 'ctalk.view', 'ctalk.create', 'task_screen.view', 'task_screen.create', 'task_screen.edit', 'project.view', 'issue.view', 'issue.create', 'issue.edit', 'assign.edit']);
-const gone = user('gone', ['customer.view'], boss, 0);
-const gone2 = user('gone2', ['customer.view'], null, 0);
-const active = user('active', ['customer.view'], gone);
+const gone = user('gone', ['customer.view'], 0);
+const gone2 = user('gone2', ['customer.view'], 0);
+const active = user('active', ['customer.view']);
+for (const m of [boss, gone]) run('INSERT INTO department_managers(department_id, user_id) VALUES (?, ?)', dep, m);
 
 const cust = run("INSERT INTO customers(name) VALUES ('Sở A')").id;
 const sp = run("INSERT INTO sales_projects(customer_id, code, name) VALUES (?, 'A-01', 'A-01')", cust).id;
@@ -53,11 +54,11 @@ const ids = (rows: any[]) => rows.map((x) => x.id);
 test('hidden on the org chart and in pickers, still in the department', async () => {
   const d = (await api('/departments')).body.find((x: any) => x.id === dep);
   assert.deepEqual(ids(d.staff).sort(), [boss, active].sort());
-  assert.equal(d.staff.find((x: any) => x.id === active).manager_locked, 1, 'a locked manager is marked');
+  assert.deepEqual(d.managers, [{ id: boss, full_name: 'boss', locked: 0 }, { id: gone, full_name: 'gone', locked: 1 }], 'a locked manager is marked');
   assert.deepEqual(ids((await api('/staff')).body).sort(), [boss, active].sort());
   assert.ok(!ids((await api('/users/basic')).body).includes(gone));
   assert.deepEqual((await api('/users/locked')).body, [{ id: gone, full_name: 'gone', positions: ['kd'] }, { id: gone2, full_name: 'gone2', positions: ['kd'] }]);
-  assert.deepEqual({ ...get<any>('SELECT department_id, manager_id FROM users WHERE id = ?', gone) }, { department_id: dep, manager_id: boss });
+  assert.deepEqual({ ...get<any>('SELECT department_id FROM users WHERE id = ?', gone) }, { department_id: dep });
 });
 
 test('the direct manager still sees the customers and tasks of a locked report', async () => {
@@ -80,9 +81,18 @@ test('work held by a locked person can still be updated and handed over, but not
 });
 
 test('a locked manager is kept when saving, never newly chosen; a department with locked staff is not deleted', async () => {
-  const body = { positions: ['kd'], department_id: dep };
-  assert.equal((await api(`/staff/${active}`, 'PATCH', { ...body, manager_id: gone, note: 'CTV' })).status, 200);
-  assert.equal((await api(`/staff/${active}`, 'PATCH', { ...body, manager_id: gone2 })).status, 400);
+  const managers = () => get<{ s: string }>('SELECT group_concat(user_id) s FROM (SELECT user_id FROM department_managers WHERE department_id = ? ORDER BY user_id)', dep)!.s;
+  assert.equal((await api(`/departments/${dep}`, 'PATCH', { name: 'Sale' })).status, 200);
+  assert.equal(managers(), `${boss},${gone}`, 'not sent = kept');
+  assert.equal((await api(`/departments/${dep}`, 'PATCH', { manager_ids: [boss, gone, active] })).status, 200);
+  assert.equal(managers(), `${boss},${gone},${active}`);
+  assert.ok(get("SELECT 1 FROM audit_log WHERE action = 'department_updated' AND detail LIKE '%boss, gone → boss, gone, active%'"));
+  assert.equal((await api(`/departments/${dep}`, 'PATCH', { manager_ids: [boss, gone2] })).status, 400);
+  // Chuyển phòng thì thôi quản lý phòng cũ
+  const am = get<{ id: number }>("SELECT id FROM departments WHERE code = 'P.KD.AM'")!.id;
+  assert.equal((await api(`/staff/${active}`, 'PATCH', { positions: ['am'], department_id: am })).status, 200);
+  assert.equal(managers(), `${boss},${gone}`);
+  assert.equal((await api(`/staff/${active}`, 'PATCH', { positions: ['kd'], department_id: dep })).status, 200);
   const d = run("INSERT INTO departments(code, name) VALUES ('P.X', 'Phòng X')").id;
   run('UPDATE users SET department_id = ? WHERE id = ?', d, gone2);
   const del = await api(`/departments/${d}`, 'DELETE');
