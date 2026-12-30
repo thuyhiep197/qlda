@@ -31,7 +31,7 @@ Thành viên = những người được chọn ở 5 ô **BA/PM, Dev, Tester, A
 
 - Người thôi phụ trách không còn là thành viên dự án, trừ khi họ còn ở vai trò khác. Họ chỉ còn vào được dự án nếu có quyền **Xem tất cả** hoặc dự án vẫn thuộc phạm vi xem của họ.
 - Dashboard, bộ lọc và danh sách chọn người chỉ tính người đang phụ trách.
-- Người phụ trách từ trước ngày 30/12/2026 có **Từ ngày** để trống, điền lại được.
+- Lịch sử trước ngày 30/12/2026 được khôi phục từ các bản sao lưu của hệ thống. Dòng nào chưa rõ đúng ngày thì **Ghi chú** nêu khoảng ngày; **Từ ngày** để trống nghĩa là đã phụ trách từ trước bản sao lưu cũ nhất. Các ngày này sửa lại được.
 
 ## Trạng thái dự án (giai đoạn)
 

@@ -31,6 +31,7 @@ const ACTIONS: Record<string, { label: string; danger?: boolean }> = {
   project_archived: { label: 'Lưu trữ / mở lại dự án' },
   people_history_added: { label: 'Thêm lịch sử phụ trách' },
   people_history_updated: { label: 'Sửa lịch sử phụ trách' },
+  people_history_recovered: { label: 'Khôi phục lịch sử phụ trách' },
   people_history_deleted: { label: 'Xóa lịch sử phụ trách' },
   member_added: { label: 'Thêm thành viên dự án' },
   member_removed: { label: 'Xóa thành viên dự án' },

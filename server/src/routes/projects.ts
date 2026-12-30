@@ -49,7 +49,7 @@ function saveProjectPeople(projectId: number, b: any, by: { full_name: string })
   }
   const pinned = get<{ project_status: string | null }>('SELECT project_status FROM projects WHERE id = ?', projectId)?.project_status;
   savePeople('project_people', 'project_id', projectId, people,
-    { by: by.full_name, note: b.people_note, phase: () => pinned || autoProjectStatuses().get(projectId)?.status || 'Chưa bắt đầu' });
+    { by: by.full_name, note: b.people_note, phase: () => { const auto = autoProjectStatuses().get(projectId); return pinned || (auto ? auto.status : 'Chưa bắt đầu'); } });
   syncProjectMembers(projectId);
 }
 /** Thông tin chỉ hiện ở tab Thông tin dự án (cần Dự án – Xem); tên khách hàng vẫn hiện ở đầu trang dự án */

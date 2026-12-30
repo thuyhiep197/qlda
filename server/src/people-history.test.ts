@@ -147,6 +147,13 @@ test('customers and customer projects keep history too', async () => {
   actor = boss;
 });
 
+test('phase stays blank when the project status cannot be determined', async () => {
+  // Có việc đang làm nhưng không Epic nào gắn được giai đoạn: màn Thông tin hiện "—", lịch sử cũng để trống
+  issue('inprogress', {});
+  assert.equal((await call('PATCH', '/projects/HIS', { project_status: '', kd_ids: [kd1] })).status, 200);
+  assert.equal(historyOf('project', pid).find((x) => x.role === 'kd')!.phase_from, null);
+});
+
 test('deleted accounts keep their name in history', () => {
   const x = user('gone', member, 'dev');
   run("INSERT INTO people_history(scope, ref_id, role, user_id, full_name, from_date) VALUES ('project', ?, 'dev', ?, 'GONE', '2026-01-01')", pid, x);

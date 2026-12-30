@@ -32,6 +32,7 @@ import searchRoutes from './routes/search.ts';
 import docRoutes from './routes/docs.ts';
 import helpRoutes from './routes/help.ts';
 import peopleHistoryRoutes from './routes/people-history.ts';
+import { recoverPeopleHistory } from './people-history-recover.ts';
 import { seedGeo } from './geo.ts';
 import { syncAllProjectProducts } from './project-product.ts';
 import { pruneNotifications } from './notify.ts';
@@ -42,6 +43,8 @@ import { generateRecurringReports } from './recurring-report.ts';
 import { scheduleBackups } from './backup.ts';
 
 migrate();
+// Lịch sử phụ trách trước schema v41: khôi phục một lần từ các bản sao lưu; lỗi thì không chặn khởi động, lần sau chạy lại
+try { const x = recoverPeopleHistory(); if (x) console.log('[lịch sử phụ trách] khôi phục từ bản sao lưu:', x); } catch (e) { console.error('[lịch sử phụ trách] khôi phục lỗi:', e); }
 seedRoles();
 seedGeo();
 // Danh mục sản phẩm loại Dự án = các dự án
