@@ -12,6 +12,7 @@ import {
 } from '../permissions.ts';
 import { avatarUrl } from '../avatar.ts';
 import { cleanPlacement } from './staff.ts';
+import { closeAllOf } from '../people-history.ts';
 
 /** Middleware: bắt buộc có quyền (theo tài khoản). */
 const need = (perm: string) => (req: Request, _res: Response, next: NextFunction) => { requireUserPerm(req.user, perm); next(); };
@@ -232,6 +233,8 @@ r.delete('/users/:id', need('user.delete'), (req, res) => {
   const projects = all<{ project_id: number }>('SELECT DISTINCT project_id FROM project_people WHERE user_id = ?', id).map((x) => x.project_id);
   try {
     tx(() => {
+      // Lịch sử phụ trách giữ lại (kèm họ tên): kết thúc những vai trò đang giữ
+      closeAllOf(id, req.user.full_name);
       for (const t of ['project_people', 'project_members', 'issue_watchers', 'notifications', 'saved_filters', 'user_permissions', 'api_keys',
         'customer_owners', 'sales_project_owners', 'journey_step_supporters']) run(`DELETE FROM ${t} WHERE user_id = ?`, id);
       run('UPDATE staff SET user_id = NULL WHERE user_id = ?', id);

@@ -4,6 +4,8 @@ import { Paperclip, Plus, X } from 'lucide-react';
 import { api, refreshAll } from '../api';
 import { hasPerm, useCustomerStatuses, useMe, useProvinces, useWards } from '../hooks';
 import { PeoplePicker } from '../components/PeoplePicker';
+import { PeopleNote } from '../components/PeopleHistory';
+import { peopleChange } from '../people-history';
 import type { Customer, CustomerContact } from '../types';
 import { CUSTOMER_SOURCES, wardCodeOf } from '../customer-filter';
 import { statusOptions } from '../reorder';
@@ -28,6 +30,8 @@ export function CustomerModal({ customer, contacts, kdIds, amIds, onClose, onSav
 }) {
   const [kd, setKd] = useState<number[]>(kdIds ?? []);
   const [am, setAm] = useState<number[]>(amIds ?? []);
+  const [peopleNote, setPeopleNote] = useState('');
+  const changed = !!customer && peopleChange({ kd_ids: kdIds, am_ids: amIds }, { kd_ids: kd, am_ids: am }).changed;
   const [d, setD] = useState(draftOf(customer));
   const { data: provinces } = useProvinces();
   const { data: statuses } = useCustomerStatuses();
@@ -50,7 +54,7 @@ export function CustomerModal({ customer, contacts, kdIds, amIds, onClose, onSav
     if (wardText.trim() && !d.ward_code) { toastError('Phường/xã không có trong Danh mục địa chính của tỉnh/thành phố đã chọn'); return; }
     setBusy(true);
     try {
-      const body = { ...d, contacts: people, kd_ids: kd, am_ids: am };
+      const body = { ...d, contacts: people, kd_ids: kd, am_ids: am, people_note: changed ? peopleNote : '' };
       let id = customer?.id;
       if (id) await api.patch(`/customers/${id}`, body);
       else id = (await api.post<Customer>('/customers', body)).id;
@@ -119,6 +123,7 @@ export function CustomerModal({ customer, contacts, kdIds, amIds, onClose, onSav
           <div className="field"><span>AM <small className="muted">(Phòng Kinh doanh)</small></span>
             <PeoplePicker role="am" value={am} onChange={setAm} /></div>
         </div>
+        {changed && <PeopleNote value={peopleNote} onChange={setPeopleNote} />}
         {!customer && canUpload && (
           <div className="field"><span>Tài liệu</span>
             <label className="btn btn-subtle btn-sm" style={{ alignSelf: 'flex-start' }}><Paperclip size={14} /> Chọn tệp…

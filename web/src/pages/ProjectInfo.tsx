@@ -6,6 +6,7 @@ import { CUSTOMER_STATUS_CLASS } from '../customer-filter';
 import { fmtDate, lozengeOf, PROJECT_PRIORITIES, PROJECT_STATUSES, STAFF_POSITIONS } from '../util';
 import { splitNames } from '../components/ProjectInfoFields';
 import { Avatar } from '../components/ui';
+import { PeopleHistoryButton } from '../components/PeopleHistory';
 import { useProjectCtx } from './ProjectLayout';
 
 const Props = ({ rows }: { rows: [string, ReactNode][] }) => (
@@ -44,7 +45,7 @@ export default function ProjectInfo({ onEdit }: { onEdit?: () => void }) {
             ]} />
           </div>
           <div className="card">
-            <div className="card-head"><h3>Nhân sự</h3></div>
+            <div className="card-head"><h3>Nhân sự</h3><PeopleHistoryButton scope="project" id={project.id} canEdit={canEdit} /></div>
             <Props rows={STAFF_POSITIONS.map((p) => [p.label, splitNames(project[`${p.field}_names`]).join(', ')] as [string, ReactNode])} />
           </div>
         </div>

@@ -8,6 +8,7 @@ import { syncJourneys } from '../journey-sync.ts';
 import { autoProjectStatuses } from '../phases.ts';
 import { customerMembers, loadCustomer, mentionableIds, loadCustomerRef, loadSalesProjectOf, managesSalesProject, visibleSalesProjectsSql } from '../customer-access.ts';
 import { checkPeople, namesSql, savePeople, type PeopleRole } from '../people.ts';
+import type { PeopleChange } from '../people-history.ts';
 import { callAlerts, callsOf, TASK_SELECT } from './customer-work.ts';
 
 /**
@@ -143,10 +144,13 @@ const ownerIds = (spId: number) => {
   return Object.fromEntries(ROLES.map((r) => [r, rows.filter((o) => o.role === r).map((o) => o.user_id)])) as Record<PeopleRole, number[]>;
 };
 /** Kiểm tra (người mới phải đúng vị trí) và lưu người ở mọi vai trò */
-function savePeopleOf(spId: number, v: Record<`${PeopleRole}_ids`, number[]>, before: Partial<Record<PeopleRole, number[]>> = {}) {
+function savePeopleOf(spId: number, v: Record<`${PeopleRole}_ids`, number[]>, before: Partial<Record<PeopleRole, number[]>>, change: PeopleChange) {
   for (const r of ROLES) checkPeople(v[`${r}_ids`], r, before[r] ?? []);
-  savePeople('sales_project_owners', 'sales_project_id', spId, Object.fromEntries(ROLES.map((r) => [r, v[`${r}_ids`]])));
+  savePeople('sales_project_owners', 'sales_project_id', spId, Object.fromEntries(ROLES.map((r) => [r, v[`${r}_ids`]])), change);
 }
+/** Tình trạng dự án của khách hàng (theo hành trình) để ghi vào lịch sử phụ trách */
+const statusOf = (customerId: number, spId: number) => () =>
+  (salesProjectsOf([customerId], { archived: true }).find((p: any) => p.id === spId) as any)?.status ?? null;
 
 /** Người đang điền form Tạo / Sửa dự án (phân hệ Dự án): chọn khách hàng, dự án của khách hàng để gắn */
 export function requireProjectForm(user: AuthUser) {
@@ -170,7 +174,7 @@ r.post('/:id/projects', (req, res) => {
     const code = salesProjectCode(cc, all<{ code: string }>('SELECT code FROM sales_projects WHERE code LIKE ?', `${cc}-%`).map((x) => x.code));
     const { id } = run(`INSERT INTO sales_projects(customer_id, code, name, product_type_id, product_id, product_description, note, created_by)
       VALUES (?,?,?,?,?,?,?,?)`, c.id, code, v.name, v.product_type_id, v.product_id, v.product_description, v.note, req.user.id);
-    savePeopleOf(id, v);
+    savePeopleOf(id, v, {}, { by: req.user.full_name, phase: statusOf(c.id, id) });
     saveProducts(id, v.product_ids);
     return id;
   });
@@ -231,7 +235,7 @@ r.patch('/:id/projects/:pid', (req, res) => {
   tx(() => {
     run(`UPDATE sales_projects SET name = ?, product_type_id = ?, product_id = ?, product_description = ?, note = ?, updated_at = ? WHERE id = ?`,
       v.name, v.product_type_id, v.product_id, v.product_description, v.note, now(), sp.id);
-    savePeopleOf(sp.id, v, before);
+    savePeopleOf(sp.id, v, before, { by: req.user.full_name, note: req.body?.people_note, phase: statusOf(c.id, sp.id) });
     saveProducts(sp.id, v.product_ids);
   });
   audit(req, 'customer_updated', { target: c.name, detail: `Sửa dự án ${sp.code} ${v.name}` });

@@ -3,6 +3,7 @@ import { projectMentionIds } from '../notify.ts';
 import { Router, type Request } from 'express';
 import { all, get, localDate, now, run, tx } from '../db.ts';
 import { addHistory } from '../issues.ts';
+import { applyHandover, handoverEntries } from '../handover.ts';
 import { runImport } from '../importer.ts';
 import { autoProjectStatuses, checkPhase } from '../phases.ts';
 import { productProjectIds } from '../product-projects.ts';
@@ -33,8 +34,11 @@ const projectPeopleIds = (projectId: number) => {
   const rows = all<{ user_id: number; role: PeopleRole }>('SELECT user_id, role FROM project_people WHERE project_id = ?', projectId);
   return Object.fromEntries(PROJECT_ROLES.map((r) => [r, rows.filter((x) => x.role === r).map((x) => x.user_id)])) as Record<PeopleRole, number[]>;
 };
+/** Người ở các vai trò sau khi lưu: vai trò không gửi lên giữ nguyên */
+const peopleAfter = (before: Record<PeopleRole, number[]>, b: any) =>
+  Object.fromEntries(PROJECT_ROLES.map((r) => [r, b?.[`${r}_ids`] === undefined ? before[r] : idList(b[`${r}_ids`])])) as Record<PeopleRole, number[]>;
 /** Lưu người ở các vai trò gửi lên (ba_ids, dev_ids…; không gửi = giữ nguyên) rồi cập nhật thành viên dự án */
-function saveProjectPeople(projectId: number, b: any) {
+function saveProjectPeople(projectId: number, b: any, by: { full_name: string }) {
   const before = projectPeopleIds(projectId);
   const people: Partial<Record<PeopleRole, number[]>> = {};
   for (const r of PROJECT_ROLES) {
@@ -43,7 +47,9 @@ function saveProjectPeople(projectId: number, b: any) {
     checkPeople(ids, r, before[r]);
     people[r] = ids;
   }
-  savePeople('project_people', 'project_id', projectId, people);
+  const pinned = get<{ project_status: string | null }>('SELECT project_status FROM projects WHERE id = ?', projectId)?.project_status;
+  savePeople('project_people', 'project_id', projectId, people,
+    { by: by.full_name, note: b.people_note, phase: () => pinned || autoProjectStatuses().get(projectId)?.status || 'Chưa bắt đầu' });
   syncProjectMembers(projectId);
 }
 /** Thông tin chỉ hiện ở tab Thông tin dự án (cần Dự án – Xem); tên khách hàng vẫn hiện ở đầu trang dự án */
@@ -145,7 +151,7 @@ r.post('/', (req, res) => {
     const { id } = run(`INSERT INTO projects(key, name, description, type, lead_id, ${INFO_COLS.join(', ')}) VALUES (?,?,?,?,?${',?'.repeat(INFO_COLS.length)})`,
       key, name, b.description || null, type, leadId, ...infoValues(b));
     DEFAULT_STATUSES.forEach(([n, c], i) => run('INSERT INTO statuses(project_id, name, category, position) VALUES (?,?,?,?)', id, n, c, i));
-    saveProjectPeople(id, b);
+    saveProjectPeople(id, b, req.user);
     linkSalesProject(id, get<{ customer_id: number | null }>('SELECT customer_id FROM projects WHERE id = ?', id)!.customer_id, b.sales_project_id);
     return id;
   });
@@ -210,6 +216,13 @@ r.get('/:key', (req, res) => {
   });
 });
 
+/** Trước khi lưu người phụ trách mới: người thôi phụ trách còn bao nhiêu issue chưa xong, chuyển được cho ai */
+r.post('/:key/handover-preview', (req, res) => {
+  const { project, perms } = loadProject(req, 'project.admin');
+  const before = projectPeopleIds(project.id);
+  res.json(handoverEntries(project.id, before, peopleAfter(before, req.body), perms).map(({ user_id, full_name, role, count, targets }) => ({ user_id, full_name, role, count, targets })));
+});
+
 /** Sửa thông tin dự án: người có quyền Dự án – Sửa */
 r.patch('/:key', (req, res) => {
   const { project, perms } = loadProject(req);
@@ -222,7 +235,10 @@ r.patch('/:key', (req, res) => {
     run(`UPDATE projects SET name = ?, description = ?, type = ?, ${INFO_COLS.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`,
       name, b.description !== undefined ? b.description || null : project.description, type, ...infoValues(b, project), project.id);
     linkSalesProject(project.id, get<{ customer_id: number | null }>('SELECT customer_id FROM projects WHERE id = ?', project.id)!.customer_id, b.sales_project_id);
-    saveProjectPeople(project.id, b);
+    const before = projectPeopleIds(project.id);
+    const entries = handoverEntries(project.id, before, peopleAfter(before, b), perms);
+    saveProjectPeople(project.id, b, req.user);
+    applyHandover(req.user.id, entries, b.handover);
   });
   syncProjectProduct(project.id);
   res.json({ ok: true });

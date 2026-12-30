@@ -863,6 +863,35 @@ const migrations: (string | (() => void))[] = [
        FROM department_managers dm JOIN departments d ON d.id = dm.department_id WHERE dm.user_id = users.id AND p IS NOT NULL ORDER BY d.position LIMIT 1), '') END,
      department_id = (SELECT d.id FROM department_managers dm JOIN departments d ON d.id = dm.department_id WHERE dm.user_id = users.id ORDER BY d.position LIMIT 1)
    WHERE department_id IS NULL AND id IN (SELECT user_id FROM department_managers);`,
+  // v41: lịch sử người phụ trách của dự án, dự án của khách hàng, khách hàng (người dùng chốt 30/12/2026).
+  // to_date trống = đang phụ trách. Người đang phụ trách lúc nâng cấp: from_date trống (không biết ngày bắt đầu), điền tay sau.
+  // full_name giữ tên khi tài khoản bị xóa hẳn.
+  `CREATE TABLE IF NOT EXISTS people_history (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     scope TEXT NOT NULL,
+     ref_id INTEGER NOT NULL,
+     role TEXT NOT NULL,
+     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+     full_name TEXT NOT NULL,
+     from_date TEXT,
+     to_date TEXT,
+     phase_from TEXT,
+     phase_to TEXT,
+     note TEXT,
+     updated_by TEXT,
+     updated_at TEXT
+   );
+   CREATE INDEX IF NOT EXISTS idx_people_history_ref ON people_history(scope, ref_id);
+   CREATE INDEX IF NOT EXISTS idx_people_history_user ON people_history(user_id);
+   INSERT INTO people_history(scope, ref_id, role, user_id, full_name)
+     SELECT 'project', o.project_id, o.role, u.id, u.full_name FROM project_people o JOIN users u ON u.id = o.user_id
+     WHERE NOT EXISTS (SELECT 1 FROM people_history h WHERE h.scope = 'project' AND h.ref_id = o.project_id AND h.role = o.role AND h.user_id = o.user_id AND h.to_date IS NULL);
+   INSERT INTO people_history(scope, ref_id, role, user_id, full_name)
+     SELECT 'sales_project', o.sales_project_id, o.role, u.id, u.full_name FROM sales_project_owners o JOIN users u ON u.id = o.user_id
+     WHERE NOT EXISTS (SELECT 1 FROM people_history h WHERE h.scope = 'sales_project' AND h.ref_id = o.sales_project_id AND h.role = o.role AND h.user_id = o.user_id AND h.to_date IS NULL);
+   INSERT INTO people_history(scope, ref_id, role, user_id, full_name)
+     SELECT 'customer', o.customer_id, o.role, u.id, u.full_name FROM customer_owners o JOIN users u ON u.id = o.user_id
+     WHERE NOT EXISTS (SELECT 1 FROM people_history h WHERE h.scope = 'customer' AND h.ref_id = o.customer_id AND h.role = o.role AND h.user_id = o.user_id AND h.to_date IS NULL);`,
 ];
 
 /**

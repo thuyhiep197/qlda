@@ -6,7 +6,7 @@ order: 20
 summary: Thông tin chung, khách hàng, nhân sự và thành viên của dự án; cài đặt trạng thái và luồng chuyển trạng thái theo loại issue.
 routes: /p/:key/info
 need: project.view
-keywords: thành viên, nhân sự, BA, PM, Dev, Tester, AM, khách hàng, trạng thái dự án, ghim, giai đoạn, workflow, quy trình, luồng chuyển, WIP
+keywords: lịch sử phụ trách, bàn giao, đổi người, người cũ, thành viên, nhân sự, BA, PM, Dev, Tester, AM, khách hàng, trạng thái dự án, ghim, giai đoạn, workflow, quy trình, luồng chuyển, WIP
 ---
 
 ## Màn hình này dùng để làm gì
@@ -25,6 +25,14 @@ Tab **Thông tin** là tab mở đầu tiên khi bấm vào một dự án, gồ
 
 Thành viên = những người được chọn ở 5 ô **BA/PM, Dev, Tester, AM, Sale**. Không có nút thêm thành viên riêng: muốn thêm ai vào dự án thì chọn họ vào một trong các ô này. Ô chọn người lọc theo **vị trí** của tài khoản (VD ô Dev chỉ hiện người có vị trí Dev).
 
+## Lịch sử người phụ trách
+
+Ở thẻ **Nhân sự**, bấm **Lịch sử** để xem ai đã giữ vai trò nào, từ ngày nào đến ngày nào, ở giai đoạn nào của dự án. Lịch sử tự ghi mỗi khi lưu nhân sự: ngày lưu là ngày người cũ kết thúc và người mới bắt đầu.
+
+- Người thôi phụ trách không còn là thành viên dự án, trừ khi họ còn ở vai trò khác. Họ chỉ còn vào được dự án nếu có quyền **Xem tất cả** hoặc dự án vẫn thuộc phạm vi xem của họ.
+- Dashboard, bộ lọc và danh sách chọn người chỉ tính người đang phụ trách.
+- Người phụ trách từ trước ngày 30/12/2026 có **Từ ngày** để trống, điền lại được.
+
 ## Trạng thái dự án (giai đoạn)
 
 - **⚙ Tự động (theo giai đoạn Epic)** — tool lấy theo giai đoạn của Epic đang thực hiện. Mỗi Epic có ô **Giai đoạn dự án**; để trống thì tool tự đoán theo tên Epic (VD tên có "khảo sát" → Khảo sát, phân tích).
@@ -37,6 +45,15 @@ Thành viên = những người được chọn ở 5 ô **BA/PM, Dev, Tester, A
 1. Ở thẻ **Thông tin chung**, bấm **Sửa**.
 2. Sửa tên, mô hình (Scrum/Kanban), khách hàng, dự án của khách hàng, ưu tiên, trạng thái dự án, nhân sự, mô tả. Mã dự án không sửa được.
 3. Bấm **Lưu**.
+
+### Đổi người phụ trách
+1. Bấm **Sửa**, ở mục **Nhân sự** bỏ người cũ (dấu ×) và chọn người mới. Có thể nhập **Ghi chú thay đổi nhân sự**.
+2. Bấm **Lưu**. Nếu người cũ còn issue chưa xong, chọn chuyển cho ai hoặc **Giữ nguyên** cho từng người, rồi bấm **Lưu**. Issue đã xong giữ nguyên tên người đã làm.
+
+Đổi Dev, BA phụ trách của issue cần quyền **Issue – Sửa**; đổi người thực hiện cần quyền giao việc. Thiếu quyền nào thì phần issue đó không được hỏi chuyển.
+
+### Sửa lịch sử người phụ trách
+Trong cửa sổ **Lịch sử**, bấm bút chì để sửa ngày, ghi chú; bấm **Thêm người cũ** để bổ sung người đã phụ trách trước đây. Chỉ Quản trị hệ thống được xóa dòng.
 
 ### Cài đặt trạng thái và quy trình
 Bấm tab con **Trạng thái & quy trình**. Có 3 phần:

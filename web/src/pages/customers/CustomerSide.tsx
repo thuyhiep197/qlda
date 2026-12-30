@@ -12,6 +12,7 @@ import { TaskModal } from '../Tasks';
 import { toast, toastError } from '../../components/ui';
 import { refreshCustomer } from './JourneyPane';
 import { Talk } from './StepPanel';
+import { PeopleHistoryButton } from '../../components/PeopleHistory';
 
 /** Khối thu gọn được trong cột phải — mặc định thu gọn; bấm nút ở đầu khối (VD + đặt lịch) thì tự mở ra */
 export function Block({ title, extra, children, open: initial = false }: { title: ReactNode; extra?: ReactNode; children: ReactNode; open?: boolean }) {
@@ -95,6 +96,7 @@ export default function CustomerSide({ c }: { c: CustomerDetail }) {
   return (
     <>
       <Block title="Thông tin khách hàng" extra={<>
+        <PeopleHistoryButton icon scope="customer" id={c.id} canEdit={canEdit} />
         {canEdit && <button className="icon-btn" aria-label="Sửa thông tin" data-tip="Sửa thông tin" onClick={() => setEditing(true)}><Pencil size={14} /></button>}
         {canArchive && (c.is_archived
           ? <button className="icon-btn" aria-label="Mở lại khách hàng" data-tip="Mở lại khách hàng" onClick={() => archive(false)}><ArchiveRestore size={14} /></button>

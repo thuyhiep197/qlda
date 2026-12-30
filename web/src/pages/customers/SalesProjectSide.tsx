@@ -15,6 +15,8 @@ import { CreateProjectModal } from '../Projects';
 import { Block, FileList, ProductionBlock, Props, Tasks, UploadButton } from './CustomerSide';
 import { Talk } from './StepPanel';
 import CallSchedule from './CallSchedule';
+import { PeopleHistoryButton, PeopleNote } from '../../components/PeopleHistory';
+import { peopleChange } from '../../people-history';
 
 /** Cột phải của màn dự án (khi chưa chọn bước): thông tin dự án, lịch gọi điện, công việc, tài liệu, trao đổi của dự án.
  *  Khối Liên kết tiến độ sản xuất: dự án sản xuất gắn với dự án này (cần quyền Kế hoạch – Xem). */
@@ -33,6 +35,7 @@ export default function SalesProjectSide({ customer, sp }: { customer: CustomerR
     <>
       {/* Thông tin dự án: chỉ khi có quyền Dự án của khách hàng – Xem */}
       {can('sales_project.view') && <Block title="Thông tin dự án" extra={<>
+        <PeopleHistoryButton icon scope="sales_project" id={sp.id} canEdit={canEdit} />
         {canEdit && <button className="icon-btn" aria-label="Sửa dự án" data-tip="Sửa dự án" onClick={() => setEditing(true)}><Pencil size={14} /></button>}
         {canArchive && (sp.is_archived
           ? <button className="icon-btn" aria-label="Mở lại dự án" data-tip="Mở lại dự án" onClick={() => archive(false)}><ArchiveRestore size={14} /></button>
@@ -79,6 +82,9 @@ export function SalesProjectModal({ customer, sp, onClose, onSaved }: { customer
   const [people, setPeople] = useState<Record<PeopleRole, number[]>>({
     kd: sp?.kd_ids ?? customer.kd_ids ?? [], am: sp?.am_ids ?? customer.am_ids ?? [], ba: sp?.ba_ids ?? [], dev: sp?.dev_ids ?? [], tester: sp?.tester_ids ?? [],
   });
+  const [peopleNote, setPeopleNote] = useState('');
+  const asIds = (p: Record<PeopleRole, number[]>) => ({ kd_ids: p.kd, am_ids: p.am, ba_ids: p.ba, dev_ids: p.dev, tester_ids: p.tester });
+  const changed = !!sp && peopleChange(sp, asIds(people)).changed;
   const person = (r: PeopleRole, hint?: string) => (
     <div className="field"><span>{ROLE_LABELS[r]}{hint && <small className="muted"> ({hint})</small>}</span>
       <PeoplePicker role={r} value={people[r]} onChange={(v) => setPeople({ ...people, [r]: v })} /></div>
@@ -108,7 +114,7 @@ export function SalesProjectModal({ customer, sp, onClose, onSaved }: { customer
     setBusy(true);
     try {
       const body = { ...d, product_type_id: d.product_type_id || null, product_ids: productIds,
-        kd_ids: people.kd, am_ids: people.am, ba_ids: people.ba, dev_ids: people.dev, tester_ids: people.tester };
+        ...asIds(people), people_note: changed ? peopleNote : '' };
       let id = sp?.id;
       if (id) await api.patch(`/customers/${customer.id}/projects/${id}`, body);
       else id = (await api.post<{ id: number }>(`/customers/${customer.id}/projects`, body)).id;
@@ -135,6 +141,7 @@ export function SalesProjectModal({ customer, sp, onClose, onSaved }: { customer
         <div className="form-grid">{person('kd', 'Phòng Kinh doanh')}{person('am', 'Phòng Kinh doanh')}</div>
         {person('ba')}
         <div className="form-grid">{person('dev')}{person('tester')}</div>
+        {changed && <PeopleNote value={peopleNote} onChange={setPeopleNote} />}
         <div className="form-grid">
           <label className="field"><span>Loại sản phẩm</span>
             <select value={d.product_type_id} onChange={(e) => setD({ ...d, product_type_id: e.target.value })}>

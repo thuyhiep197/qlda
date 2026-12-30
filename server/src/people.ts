@@ -1,5 +1,6 @@
 import { all, get, run, tx } from './db.ts';
 import { badRequest } from './permissions.ts';
+import { recordPeople, type PeopleChange } from './people-history.ts';
 
 /**
  * Người phụ trách theo tài khoản (id người dùng): Sale, AM của khách hàng; Sale, AM, BA/PM, Dev, Tester của dự án của khách hàng;
@@ -38,10 +39,12 @@ export function peopleOf(table: 'customer_owners' | 'sales_project_owners' | 'pr
   return out;
 }
 
-/** Thay người ở các vai trò được gửi lên (vai trò không gửi giữ nguyên) */
-export function savePeople(table: 'customer_owners' | 'sales_project_owners' | 'project_people', key: string, id: number, people: People) {
+/** Thay người ở các vai trò được gửi lên (vai trò không gửi giữ nguyên); người thôi và người mới được ghi vào lịch sử phụ trách theo ngày lưu */
+export function savePeople(table: 'customer_owners' | 'sales_project_owners' | 'project_people', key: string, id: number, people: People, change: PeopleChange = {}) {
   tx(() => {
     for (const [role, ids] of Object.entries(people) as [PeopleRole, number[]][]) {
+      const before = all<{ user_id: number }>(`SELECT user_id FROM ${table} WHERE ${key} = ? AND role = ?`, id, role).map((x) => x.user_id);
+      recordPeople(table, id, role, before, ids, change);
       run(`DELETE FROM ${table} WHERE ${key} = ? AND role = ?`, id, role);
       for (const uid of ids) run(`INSERT OR IGNORE INTO ${table}(${key}, user_id, role) VALUES (?,?,?)`, id, uid, role);
     }

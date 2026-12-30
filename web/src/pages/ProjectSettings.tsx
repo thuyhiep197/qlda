@@ -9,6 +9,9 @@ import { useProjectCtx } from './ProjectLayout';
 import { ProjectInfoFields, projectInfoOf } from '../components/ProjectInfoFields';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import ProjectInfo from './ProjectInfo';
+import { PeopleNote } from '../components/PeopleHistory';
+import { HandoverModal } from '../components/HandoverModal';
+import { peopleChange, type HandoverChoice, type HandoverEntry } from '../people-history';
 
 /** Tab Thông tin của dự án: thông tin dự án (quyền Dự án – Xem mới thấy tab; quyền Dự án – Sửa sửa được),
  *  và phần cài đặt Trạng thái & quy trình theo quyền (Mô-đun không còn quản lý ở đây). Thành viên dự án = người ở các vai trò (BA/PM, Dev, Tester, AM). */
@@ -40,22 +43,36 @@ function General({ onDone, canArchive }: { onDone: () => void; canArchive: boole
   const [description, setDescription] = useState(project.description || '');
   const [type, setType] = useState(project.type);
   const [info, setInfo] = useState(projectInfoOf(project));
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  // Người thôi phụ trách còn issue chưa xong → hỏi chuyển cho ai trước khi lưu
+  const [handover, setHandover] = useState<HandoverEntry[] | null>(null);
+  const change = peopleChange(projectInfoOf(project), info);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const save = async (choices: HandoverChoice[] = []) => {
+    setBusy(true);
     try {
-      await api.patch(`/projects/${project.key}`, { name, description, type, ...info });
+      await api.patch(`/projects/${project.key}`, { name, description, type, ...info, people_note: change.changed ? note : '', handover: choices });
       toast('Đã lưu thông tin dự án');
       await refreshAll();
       onDone();
-    } catch (err) { toastError(err); }
+    } catch (err) { toastError(err); } finally { setBusy(false); }
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!change.removed) return save();
+    setBusy(true);
+    try {
+      const list = await api.post<HandoverEntry[]>(`/projects/${project.key}/handover-preview`, info);
+      if (list.length) setHandover(list); else await save();
+    } catch (err) { toastError(err); } finally { setBusy(false); }
   };
   const archive = async () => {
     if (!confirm(`Lưu trữ dự án ${project.name}? Dự án sẽ bị ẩn khỏi danh sách; có thể khôi phục bằng ô "Xem dự án đã lưu trữ" ở Danh sách dự án.`)) return;
     try { await api.post(`/projects/${project.key}/archive`, { archived: true }); await refreshAll(); navigate('/projects'); } catch (err) { toastError(err); }
   };
 
-  return (
+  return (<>
     <form className="card narrow stack" onSubmit={submit}>
       <label className="field"><span>Tên dự án</span><input value={name} onChange={(e) => setName(e.target.value)} required /></label>
       <label className="field"><span>Mã dự án</span><input value={project.key} disabled /></label>
@@ -64,15 +81,17 @@ function General({ onDone, canArchive }: { onDone: () => void; canArchive: boole
           <option value="scrum">Scrum</option><option value="kanban">Kanban</option>
         </select></label>
       <ProjectInfoFields value={info} onChange={setInfo} />
+      {change.changed && <PeopleNote value={note} onChange={setNote} />}
       <label className="field"><span>Mô tả</span><textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
       <div className="row gap-sm">
-        <button className="btn btn-primary">Lưu</button>
+        <button className="btn btn-primary" disabled={busy}>Lưu</button>
         <div className="spacer" />
         <button type="button" className="btn" onClick={onDone}>Hủy</button>
         {canArchive && hasPerm(me, 'project.delete') && <button type="button" className="btn btn-danger" onClick={archive}>Lưu trữ dự án</button>}
       </div>
     </form>
-  );
+    {handover && <HandoverModal entries={handover} busy={busy} onClose={() => setHandover(null)} onSave={save} />}
+  </>);
 }
 
 

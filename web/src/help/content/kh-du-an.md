@@ -50,6 +50,8 @@ Tình trạng dự án **không chọn tay** mà tự tính theo hành trình (c
 
 1. Mở khối **Thông tin dự án**, bấm biểu tượng **bút chì**.
 2. Sửa tên, người phụ trách, sản phẩm, mô tả, ghi chú → **Lưu**.
+
+Đổi người phụ trách thì người cũ được lưu lại: bấm biểu tượng **đồng hồ** ở khối **Thông tin dự án** để xem lịch sử, sửa ngày, ghi chú hoặc thêm người cũ còn thiếu.
 :::
 
 :::perm sales_project.delete

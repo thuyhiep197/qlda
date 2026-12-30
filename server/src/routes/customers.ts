@@ -31,7 +31,7 @@ const nameTaken = (name: string, exceptId?: number) =>
 const FIELDS = ['name', 'province_code', 'ward_code', 'source', 'status'] as const;
 
 /** Sale (role kd) và AM (role am) của khách hàng — tài khoản (id người dùng) */
-const saveOwners = (customerId: number, kd: number[], am: number[]) => savePeople('customer_owners', 'customer_id', customerId, { kd, am });
+const saveOwners = (customerId: number, kd: number[], am: number[], by: string, note?: unknown) => savePeople('customer_owners', 'customer_id', customerId, { kd, am }, { by, note });
 const ownersOf = (customerId: number) => all<{ id: number; full_name: string; role: 'kd' | 'am' }>(
   'SELECT u.id, u.full_name, co.role FROM customer_owners co JOIN users u ON u.id = co.user_id WHERE co.customer_id = ? ORDER BY u.full_name', customerId);
 const OWNER_NAMES = (role: 'kd' | 'am') => namesSql('customer_owners', 'customer_id', 'c.id', role);
@@ -142,7 +142,7 @@ r.post('/', (req, res) => {
     const { id } = run(`INSERT INTO customers(${FIELDS.join(', ')}, created_by) VALUES (${FIELDS.map(() => '?').join(',')}, ?)`,
       ...FIELDS.map((f) => v[f]), req.user.id);
     saveContacts(id, contacts);
-    saveOwners(id, v.kd_ids, v.am_ids);
+    saveOwners(id, v.kd_ids, v.am_ids, req.user.full_name);
     assignCustomerCodes();
     return id;
   });
@@ -231,7 +231,7 @@ r.patch('/:id', (req, res) => {
     run(`UPDATE customers SET ${FIELDS.map((f) => `${f} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, ...FIELDS.map((f) => v[f]), now(), cur.id);
     if (v.name !== cur.name) run('UPDATE projects SET customer = ? WHERE customer_id = ?', v.name, cur.id);
     if (contacts) saveContacts(cur.id, contacts);
-    saveOwners(cur.id, v.kd_ids, v.am_ids);
+    saveOwners(cur.id, v.kd_ids, v.am_ids, req.user.full_name, req.body?.people_note);
   });
   audit(req, 'customer_updated', { target: cur.name, detail: v.name !== cur.name ? `→ ${v.name}` : undefined });
   res.json({ ok: true });
