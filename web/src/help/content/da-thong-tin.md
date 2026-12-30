@@ -27,11 +27,11 @@ Thành viên = những người được chọn ở 5 ô **BA/PM, Dev, Tester, A
 
 ## Lịch sử người phụ trách
 
-Ở thẻ **Nhân sự**, bấm **Lịch sử** để xem ai đã giữ vai trò nào, từ ngày nào đến ngày nào, ở giai đoạn nào của dự án. Danh sách xếp theo từng vai trò; trong mỗi vai trò, người đang phụ trách ở trên, rồi đến người cũ từ mới nhất về trước. Lịch sử tự ghi mỗi khi lưu nhân sự: ngày lưu là ngày người cũ kết thúc và người mới bắt đầu.
+Ở thẻ **Nhân sự**, bấm **Lịch sử** để xem ai đã giữ vai trò nào, từ ngày nào đến ngày nào, ở giai đoạn nào của dự án. Danh sách xếp theo từng vai trò; trong mỗi vai trò, người đang phụ trách ở trên, rồi đến người cũ từ mới nhất về trước. Dòng có ghi chú thì hiện biểu tượng cạnh tên, rê chuột vào để đọc. Lịch sử tự ghi mỗi khi lưu nhân sự: ngày lưu là ngày người cũ kết thúc và người mới bắt đầu.
 
 - Người thôi phụ trách không còn là thành viên dự án, trừ khi họ còn ở vai trò khác. Họ chỉ còn vào được dự án nếu có quyền **Xem tất cả** hoặc dự án vẫn thuộc phạm vi xem của họ.
 - Dashboard, bộ lọc và danh sách chọn người chỉ tính người đang phụ trách.
-- Lịch sử trước ngày 30/12/2026 được khôi phục từ các bản sao lưu của hệ thống. Dòng nào chưa rõ đúng ngày thì **Ghi chú** nêu khoảng ngày; **Từ ngày** để trống nghĩa là đã phụ trách từ trước bản sao lưu cũ nhất. Các ngày này sửa lại được.
+- Lịch sử trước ngày 30/12/2026 được khôi phục từ các bản sao lưu của hệ thống. Dòng nào chưa rõ đúng ngày thì ghi chú nêu khoảng ngày; **Từ ngày** để trống nghĩa là đã phụ trách từ trước bản sao lưu cũ nhất. Các ngày này sửa lại được.
 
 ## Trạng thái dự án (giai đoạn)
 

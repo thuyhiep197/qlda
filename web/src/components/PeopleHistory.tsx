@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { History, Pencil, Plus, Trash2 } from 'lucide-react';
+import { History, MessageSquareText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../api';
 import { useLockedUsers, useMe, useUsersBasic } from '../hooks';
 import { lockedLabel, personLabel, ROLE_LABELS, type PeopleRole } from '../people';
@@ -52,16 +52,16 @@ function PeopleHistoryModal({ scope, id, canEdit, onClose }: { scope: HistorySco
         {isLoading ? <p className="muted">Đang tải…</p> : error ? <p className="overdue">{(error as Error).message}</p> : !rows?.length ? <p className="muted">Chưa có người phụ trách</p> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="table">
-              <thead><tr><th>Người phụ trách</th><th>Từ ngày</th><th>Đến ngày</th>{withPhase && <th>Giai đoạn</th>}<th>Ghi chú</th><th>Người cập nhật</th>{canEdit && <th />}</tr></thead>
+              <thead><tr><th>Vai trò</th><th>Người phụ trách</th><th>Từ ngày</th><th>Đến ngày</th>{withPhase && <th>Giai đoạn</th>}<th>Người cập nhật</th>{canEdit && <th />}</tr></thead>
               {byRole(rows).map(([role, list]) => <tbody key={role}>
-                <tr><th scope="rowgroup" className="ph-role" colSpan={5 + (withPhase ? 1 : 0) + (canEdit ? 1 : 0)}>{ROLE_LABELS[role]} <span className="muted">({list.length})</span></th></tr>
-                {list.map((h) => (
+                {list.map((h, i) => (
                 <tr key={h.id}>
-                  <td>{h.to_date ? h.full_name : <b>{h.full_name}</b>}</td>
+                  {i === 0 && <th scope="rowgroup" className="ph-role" rowSpan={list.length}>{ROLE_LABELS[role]}</th>}
+                  <td>{h.to_date ? h.full_name : <b>{h.full_name}</b>}
+                    {h.note && <span className="ph-note" tabIndex={0} role="img" aria-label={`Ghi chú: ${h.note}`} data-tip={h.note}><MessageSquareText size={14} /></span>}</td>
                   <td className="nowrap">{fmtDate(h.from_date) || '—'}</td>
                   <td className="nowrap">{h.to_date ? fmtDate(h.to_date) : <span className="lozenge lozenge-green">Đang phụ trách</span>}</td>
                   {withPhase && <td>{phaseText(h) || '—'}</td>}
-                  <td style={{ whiteSpace: 'pre-wrap' }}>{h.note}</td>
                   <td>{h.updated_by ?? '—'}</td>
                   {canEdit && <td className="nowrap">
                     <button type="button" className="icon-btn" aria-label={`Sửa ${h.full_name}`} data-tip="Sửa ngày, ghi chú" onClick={() => edit(h)}><Pencil size={14} /></button>
