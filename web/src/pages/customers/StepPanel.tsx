@@ -102,7 +102,8 @@ export default function StepPanel({ customer, stepId, onClose }: { customer: Cus
 
 /** Trao đổi (của khách hàng, của dự án, của một bước, hoặc trong một công việc): thảo luận nội bộ (gõ @ để nhắc đồng nghiệp) hoặc ghi lại làm việc với khách hàng */
 export function Talk({ customerId, taskId, activities, target, empty, canAdd, users, mentionIds }: {
-  customerId: number;
+  /** Trống = công việc không gắn khách hàng: chỉ có trao đổi nội bộ */
+  customerId: number | null;
   /** Trao đổi trong một công việc (phân hệ Công việc): ai thấy việc thì nhập được, chỉ xóa được của mình */
   taskId?: number; activities: CustomerActivity[]; target: { step_id?: number; sales_project_id?: number }; empty: string; canAdd: boolean;
   users: NonNullable<ReturnType<typeof useUsersBasic>['data']>;
@@ -149,9 +150,9 @@ export function Talk({ customerId, taskId, activities, target, empty, canAdd, us
       </div>
       {canAdd && (
         <form className="stack-sm mt" onSubmit={send}>
-          <div className="seg seg-sm" role="group" aria-label="Loại trao đổi">
+          {customerId && <div className="seg seg-sm" role="group" aria-label="Loại trao đổi">
             {(Object.keys(KIND) as ActivityKind[]).filter((k) => k !== 'call').map((k) => <button type="button" key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{KIND[k]!.icon} {KIND[k]!.label}</button>)}
-          </div>
+          </div>}
           {kind !== 'internal' && <DateInput required value={date} max={today()} onChange={setDate} label="Ngày làm việc với khách hàng" />}
           {kind === 'internal'
             ? <MentionTextarea value={content} onChange={setContent} members={users.filter((u) => mentionIds.includes(u.id))} rows={3} placeholder="Trao đổi nội bộ — gõ @ để nhắc đồng nghiệp" />

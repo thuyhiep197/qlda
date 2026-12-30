@@ -569,10 +569,11 @@ export interface JourneyData {
 
 /** Công việc kinh doanh của khách hàng */
 export interface CustomerTask {
-  id: number; customer_id: number; title: string; description: string | null; assignee_id: number | null; assignee_name: string | null;
+  /** customer_id trống = việc không gắn khách hàng (phân hệ Công việc) */
+  id: number; customer_id: number | null; title: string; description: string | null; assignee_id: number | null; assignee_name: string | null;
   /** Ngày bắt đầu (nhập tay), hạn = ngày kết thúc */
   start_date: string | null; due_date: string | null; status: StepStatus; created_by: number | null; created_by_name: string | null; created_at: string; done_at: string | null;
-  customer_name?: string;
+  customer_name?: string | null;
   /** Phân hệ Công việc: người xem mở được màn khách hàng / màn dự án chứa việc không */
   open_customer?: boolean;
   open_project?: boolean;

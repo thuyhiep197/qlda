@@ -70,14 +70,14 @@ export function noticeProjectId(link: string | null): number | null {
 }
 
 /** Người dùng được xem phần thông báo trỏ tới: mục của dự án → dự án trong phạm vi; mục chung → được xem thông tin khách hàng */
-function inNoticeScope(u: { id: number; is_admin: number }, customerId: number, link: string | null) {
+function inNoticeScope(u: { id: number; is_admin: number }, customerId: number | null, link: string | null) {
   if (link === TASK_SCREEN_LINK) return true; // danh sách ở phân hệ Công việc tự lọc việc của mình
   if (isTaskLink(link)) {
     const t = get<{ assignee_id: number | null; created_by: number | null }>('SELECT assignee_id, created_by FROM customer_tasks WHERE id = ?', Number(link!.slice(5)));
     return !!t && canOpenTask(u, t);
   }
   const spId = noticeProjectId(link);
-  return spId ? canSeeSalesProject(u, spId) : canSeeCustomer(u, customerId);
+  return spId ? canSeeSalesProject(u, spId) : !!customerId && canSeeCustomer(u, customerId);
 }
 
 /** Biểu thức SQL (bí danh n = notifications) như noticeProjectId: id dự án chứa phần thông báo trỏ tới, NULL = mục chung */
@@ -185,7 +185,7 @@ export function mentionedCustomerUsers(text: string | null | undefined, customer
  * Chỉ gửi cho người được xem phần đó (dự án trong phạm vi, hoặc thông tin khách hàng với mục chung);
  * actorId = null là hệ thống (VD nhắc hạn Ping).
  */
-export function notifyCustomer(userIds: Iterable<number | null | undefined>, actorId: number | null, customerId: number, type: NotificationType,
+export function notifyCustomer(userIds: Iterable<number | null | undefined>, actorId: number | null, customerId: number | null, type: NotificationType,
   link: string, text?: string | null) {
   const ts = now();
   for (const id of new Set(userIds)) {
@@ -200,7 +200,7 @@ export function notifyCustomer(userIds: Iterable<number | null | undefined>, act
 }
 
 /** Báo được giao việc: mở khách hàng / dự án chứa việc (tasks:<id dự án>, tasks); không xem được phần đó thì mở chi tiết ở phân hệ Công việc */
-export function notifyTask(assigneeId: number, actorId: number, t: { id: number; customer_id: number; sales_project_id: number | null }, text: string) {
+export function notifyTask(assigneeId: number, actorId: number, t: { id: number; customer_id: number | null; sales_project_id: number | null }, text: string) {
   const u = activeUser(assigneeId);
   if (!u) return;
   const link = t.sales_project_id ? `tasks:${t.sales_project_id}` : 'tasks';
@@ -208,12 +208,12 @@ export function notifyTask(assigneeId: number, actorId: number, t: { id: number;
   notifyCustomer([assigneeId], actorId, t.customer_id, 'assigned', opens ? link : `task:${t.id}`, text);
 }
 
-type TaskRef = { id: number; customer_id: number; sales_project_id: number | null; assignee_id: number | null; created_by: number | null };
+type TaskRef = { id: number; customer_id: number | null; sales_project_id: number | null; assignee_id: number | null; created_by: number | null };
 /** Người được nhắc (@) trong trao đổi của công việc: người thực hiện, người giao, quản lý trực tiếp của họ, người xem tất cả công việc, và người được nhắc ở Trao đổi của khách hàng / dự án chứa việc */
 export function taskMentionIds(t: TaskRef): number[] {
   const people = [t.assignee_id, t.created_by].filter((id): id is number => !!id);
   const own = [...people, ...managersOf(people).map((m) => m.id)].filter((id) => { const u = activeUser(id); return !!u && canOpenTask(u, t); });
-  return [...new Set([...own, ...activeUsersWith(['task_screen.view_all']), ...mentionableIds(t.customer_id, t.sales_project_id)])];
+  return [...new Set([...own, ...activeUsersWith(['task_screen.view_all']), ...(t.customer_id ? mentionableIds(t.customer_id, t.sales_project_id) : [])])];
 }
 /** Báo người được nhắc trong trao đổi của công việc: mở chi tiết công việc; không mở được thì mở Trao đổi của khách hàng / dự án */
 export function notifyTaskMentions(t: TaskRef, actorId: number, content: string) {

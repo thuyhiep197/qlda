@@ -124,9 +124,9 @@ export default function NotificationBell() {
               <div key={n.id} className={`bell-item ${n.read_at ? '' : 'unread'}`} onClick={() => openItem(n)}>
                 <Avatar name={n.actor_name} src={n.actor_avatar_url} size={30} />
                 <div className="grow">
-                  {n.customer_id ? <>
-                    <div>{n.actor_name && <b>{n.actor_name} </b>}{CUSTOMER_VERB[n.type] ?? VERB[n.type]}</div>
-                    <div className="row gap-xs small bell-issue"><Building2 size={14} /> <span className="ellipsis">{n.customer_name}</span></div>
+                  {n.customer_id || n.link?.startsWith('task:') ? <>
+                    <div>{n.actor_name && <b>{n.actor_name} </b>}{n.customer_id ? CUSTOMER_VERB[n.type] ?? VERB[n.type] : n.type === 'mention' ? 'đã nhắc đến bạn trong trao đổi của công việc' : 'đã giao cho bạn công việc'}</div>
+                    {n.customer_id && <div className="row gap-xs small bell-issue"><Building2 size={14} /> <span className="ellipsis">{n.customer_name}</span></div>}
                     {n.text && <div className="bell-text small">{pretty(n.text)}</div>}
                   </> : <>
                     <div><b>{n.actor_name || 'Hệ thống'}</b> {VERB[n.type]}</div>

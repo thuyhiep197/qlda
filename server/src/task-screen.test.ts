@@ -151,3 +151,52 @@ test('task detail and its exchanges: whoever sees the task reads and writes; onl
   assert.equal((await api(boss, url, 'DELETE')).status, 200);
   assert.deepEqual({ ...get<any>('SELECT sales_project_id, task_id FROM customer_activities WHERE id = ?', made.body.id) }, { sales_project_id: pa, task_id: null });
 });
+
+test('customer is optional: a task without one goes to any staff member, is listed, notified, discussed and deleted with its exchanges', async () => {
+  run('DELETE FROM notifications');
+  const outsider = user('outsider', ['task_screen.view']);
+  const left = user('left', ['task_screen.view']);
+  run('UPDATE users SET is_active = 0 WHERE id = ?', left);
+  const admin = run("INSERT INTO users(username, full_name, password_hash, is_admin) VALUES ('root2', 'root2', 'x', 1)").id;
+  const members = (await api(lead, '/tasks/members?customer=&project=')).body;
+  assert.ok([outsider, worker, lead].every((id) => members.includes(id)));
+  assert.ok(![left, admin].some((id) => members.includes(id)));
+
+  const made = await api(lead, '/tasks', 'POST', { title: 'việc nội bộ', assignee_id: outsider, customer_id: null });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.customer_id, null);
+  for (const id of [left, admin]) assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', assignee_id: id })).status, 400);
+  assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', sales_project_id: pa })).status, 400, 'a project needs its customer');
+  assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', customer_id: 99999 })).status, 400);
+  assert.equal((await api(lead, '/tasks', 'POST', { title: 'x', customer_id: a, sales_project_id: pa, assignee_id: outsider })).status, 400, 'with a customer: participants only, as before');
+
+  const row = (await api(outsider, '/tasks')).body[0];
+  assert.deepEqual([row.title, row.customer_name, row.open_customer, row.open_project], ['việc nội bộ', null, false, false]);
+  assert.ok((await titles(boss, 'all')).includes('việc nội bộ'));
+  const url = `/tasks/${made.body.id}`;
+  assert.equal((await api(sale, url)).status, 403);
+  const n = (await api(outsider, '/notifications')).body;
+  assert.deepEqual([n.unread, n.items[0].link, n.items[0].customer_id, n.items[0].text], [1, `task:${made.body.id}`, null, 'việc nội bộ']);
+
+  assert.equal((await api(outsider, `${url}/activities`, 'POST', { kind: 'internal', content: 'gửi @lead' })).status, 201);
+  assert.equal((await api(lead, '/notifications')).body.items[0].type, 'mention');
+  assert.equal((await api(lead, url)).body.activities.length, 1);
+  assert.equal((await api(lead, url, 'PATCH', { assignee_id: worker })).status, 200);
+  assert.equal((await api(worker, '/notifications')).body.items[0].text, 'việc nội bộ');
+  assert.equal((await api(lead, url, 'PATCH', { assignee_id: left })).status, 400);
+  assert.equal((await api(lead, url, 'DELETE')).status, 200);
+  assert.equal(get<any>('SELECT COUNT(*) n FROM customer_activities WHERE customer_id IS NULL')!.n, 0);
+});
+
+test('schema v42 keeps every task, exchange and their link, also when run on existing data', () => {
+  const id = task(a, pa, 'giữ nguyên', lead, worker);
+  const act = run("INSERT INTO customer_activities(customer_id, user_id, activity_date, content, task_id) VALUES (?, ?, '2026-12-01', 'x', ?)", a, lead, id).id;
+  const count = () => [get<any>('SELECT COUNT(*) n FROM customer_tasks')!.n, get<any>('SELECT COUNT(*) n FROM customer_activities')!.n];
+  const before = count();
+  run('PRAGMA user_version = 41');
+  migrate();
+  assert.deepEqual(count(), before);
+  assert.deepEqual({ ...get<any>('SELECT customer_id, task_id FROM customer_activities WHERE id = ?', act) }, { customer_id: a, task_id: id });
+  assert.equal(get<any>('SELECT customer_id FROM customer_tasks WHERE id = ?', id)!.customer_id, a);
+  assert.deepEqual(all('PRAGMA foreign_key_check'), []);
+});

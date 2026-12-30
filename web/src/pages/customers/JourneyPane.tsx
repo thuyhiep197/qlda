@@ -18,7 +18,7 @@ export const STEP_STATUS: Record<StepStatus, { label: string; tone: string }> = 
 export const MAX_DEPTH = 6;
 export const UNITS = ['KD', 'AM', 'BA', 'DEV', 'HC', 'BGĐ', 'Đối tác'];
 
-export const refreshCustomer = (customerId: number) => Promise.all([
+export const refreshCustomer = (customerId: number | null) => Promise.all([
   queryClient.invalidateQueries({ queryKey: ['journey'] }),
   queryClient.invalidateQueries({ queryKey: ['sales-project'] }),
   queryClient.invalidateQueries({ queryKey: ['customer', String(customerId)] }),

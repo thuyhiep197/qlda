@@ -1,11 +1,11 @@
 import { Router, type Request } from 'express';
-import { all, get, localDate, run } from '../db.ts';
+import { all, get, localDate, run, tx } from '../db.ts';
 import { badRequest, forbidden, hasSubsystem, notFound, requireUserPerm, userPermissions, type AuthUser } from '../permissions.ts';
 import { cleanActivity } from '../customer.ts';
 import { notifyTaskMentions, taskMentionIds } from '../notify.ts';
-import { customerMembers, visibleCustomersSql, visibleSalesProjectsSql } from '../customer-access.ts';
+import { visibleCustomersSql, visibleSalesProjectsSql } from '../customer-access.ts';
 import { inIds, reportIds, teamIds } from '../team.ts';
-import { check, createTask, TASK_SELECT, updateTask } from './customer-work.ts';
+import { check, createTask, TASK_SELECT, taskMembers, updateTask } from './customer-work.ts';
 
 /**
  * Phân hệ Công việc: việc ở phân hệ Khách hàng gom về một màn, quyền riêng (ô task_screen), không phụ thuộc ô quyền của phân hệ Khách hàng.
@@ -14,6 +14,7 @@ import { check, createTask, TASK_SELECT, updateTask } from './customer-work.ts';
  *  · Thêm, Sửa, Xóa áp dụng trên phạm vi đang thấy (Thêm: khách hàng, dự án mình liên quan; Xem tất cả → mọi khách hàng);
  *  · Xóa: việc mình tạo xóa được khi có ô Thêm, việc của người khác cần ô Xóa (như Công việc của khách hàng).
  *  · Trao đổi trong công việc: ai thấy công việc thì xem, nhập được; xóa được trao đổi mình ghi (người dùng chốt 25/12/2026).
+ *  · Khách hàng không bắt buộc (người dùng chốt 30/12/2026): việc không gắn khách hàng giao được cho mọi nhân sự.
  * Khách hàng, dự án chỉ trả tên và tỉnh.
  */
 const r = Router();
@@ -23,7 +24,7 @@ r.use((req, _res, next) => {
   next();
 });
 
-const TASK_ROWS = `${TASK_SELECT.replace('SELECT t.*', 'SELECT t.*, c.name AS customer_name, gp.name AS province_name')} JOIN customers c ON c.id = t.customer_id
+const TASK_ROWS = `${TASK_SELECT.replace('SELECT t.*', 'SELECT t.*, c.name AS customer_name, gp.name AS province_name')} LEFT JOIN customers c ON c.id = t.customer_id
       LEFT JOIN geo_provinces gp ON gp.code = c.province_code`;
 
 /** Tên khách hàng, dự án chỉ bấm mở được khi người xem vào được màn đó ở phân hệ Khách hàng */
@@ -45,7 +46,7 @@ r.get('/', (req, res) => {
   const team = inIds(reportIds(me));
   const [who, params] = scope === 'all' ? ['1=1', []] : scope === 'team' ? [`(t.assignee_id IN ${team} OR t.created_by IN ${team})`, []] : scope === 'assigned' ? ['t.created_by = ? AND t.assignee_id <> ?', [me, me]] : ['t.assignee_id = ?', [me]];
   res.json(withOpen(req.user, all<any>(`${TASK_ROWS}
-    WHERE ${who} AND c.is_archived = 0 AND COALESCE(tsp.is_archived, 0) = 0
+    WHERE ${who} AND COALESCE(c.is_archived, 0) = 0 AND COALESCE(tsp.is_archived, 0) = 0
     ORDER BY t.status = 'done', t.due_date IS NULL, t.due_date, t.id`, ...params)));
 });
 
@@ -62,8 +63,12 @@ r.get('/targets', (req, res) => {
   res.json(targets(req.user));
 });
 
-/** Khách hàng và dự án (trống = việc chung) người dùng được giao việc vào */
+/** Khách hàng (trống = việc không gắn khách hàng) và dự án (trống = việc chung) người dùng được giao việc vào */
 function targetOf(user: AuthUser, customerId: unknown, projectId: unknown) {
+  if (!customerId) {
+    if (projectId) throw badRequest('Chọn khách hàng của dự án');
+    return { customer: null, projectId: null };
+  }
   const c = targets(user).find((x) => x.id === Number(customerId));
   if (!c) throw badRequest('Chọn khách hàng bạn đang tham gia');
   if (!projectId) return { customer: c, projectId: null };
@@ -79,16 +84,16 @@ function loadTask(req: Request, id: unknown) {
   return t;
 }
 
-/** Người được giao: ?task=<id> khi sửa; ?customer=&project= khi giao mới — chỉ người tham gia khách hàng / dự án */
+/** Người được giao: ?task=<id> khi sửa; ?customer=&project= khi giao mới — người tham gia khách hàng / dự án; không gắn khách hàng: mọi nhân sự */
 r.get('/members', (req, res) => {
   if (req.query.task) {
     requireUserPerm(req.user, 'task_screen.edit');
     const t = loadTask(req, req.query.task);
-    return res.json([...customerMembers(t.customer_id, t.sales_project_id)]);
+    return res.json(taskMembers(t.customer_id, t.sales_project_id));
   }
   requireUserPerm(req.user, 'task_screen.create');
   const { customer, projectId } = targetOf(req.user, req.query.customer, req.query.project);
-  res.json([...customerMembers(customer.id, projectId)]);
+  res.json(taskMembers(customer?.id ?? null, projectId));
 });
 
 /** Chi tiết công việc kèm trao đổi */
@@ -134,7 +139,11 @@ r.delete('/:tid', (req, res) => {
   const t = loadTask(req, req.params.tid);
   const perms = userPermissions(req.user);
   if (!(perms.has('task_screen.create') && t.created_by === req.user.id) && !perms.has('task_screen.delete')) throw forbidden('Bạn chỉ xóa được công việc do mình tạo');
-  run('DELETE FROM customer_tasks WHERE id = ?', t.id);
+  tx(() => {
+    // Không gắn khách hàng: trao đổi không còn nơi nào khác để xem → xóa cùng công việc
+    if (!t.customer_id) run('DELETE FROM customer_activities WHERE task_id = ?', t.id);
+    run('DELETE FROM customer_tasks WHERE id = ?', t.id);
+  });
   res.json({ ok: true });
 });
 

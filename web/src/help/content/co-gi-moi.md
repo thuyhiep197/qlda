@@ -7,6 +7,9 @@ keywords: cập nhật, phiên bản mới, thay đổi, tính năng mới
 ---
 Khi mục này có cập nhật bạn chưa đọc, nút **Hướng dẫn sử dụng** trên thanh trên cùng có chấm đỏ. Nếu chưa thấy thay đổi, nhấn **Ctrl + F5** để tải bản mới.
 
+## 30/12/2026 — Giao việc không cần chọn khách hàng
+- Ở màn **Công việc**, khi **Giao việc** không còn bắt buộc chọn **Khách hàng**. Việc không gắn khách hàng giao được cho mọi nhân sự. Xem [Phân hệ Công việc](/help/kh-man-cong-viec).
+
 ## 30/12/2026 — Lịch sử người phụ trách
 - Đổi người ở các ô Sale, AM, BA/PM, Dev, Tester thì người cũ vẫn được lưu lại. Bấm **Lịch sử** ở thẻ **Nhân sự** của dự án, hoặc biểu tượng đồng hồ ở **Thông tin khách hàng**, **Thông tin dự án** của khách hàng, để xem ai phụ trách từ ngày nào đến ngày nào. Ngày lưu là ngày bàn giao.
 - Khi bỏ một người khỏi dự án mà người đó còn issue chưa xong, hệ thống hỏi chuyển cho ai hay giữ nguyên. Xem [Thông tin dự án](/help/da-thong-tin).

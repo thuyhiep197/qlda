@@ -892,6 +892,20 @@ const migrations: (string | (() => void))[] = [
    INSERT INTO people_history(scope, ref_id, role, user_id, full_name)
      SELECT 'customer', o.customer_id, o.role, u.id, u.full_name FROM customer_owners o JOIN users u ON u.id = o.user_id
      WHERE NOT EXISTS (SELECT 1 FROM people_history h WHERE h.scope = 'customer' AND h.ref_id = o.customer_id AND h.role = o.role AND h.user_id = o.user_id AND h.to_date IS NULL);`,
+  // v42: công việc (và trao đổi trong công việc) không bắt buộc gắn khách hàng (người dùng chốt 30/12/2026).
+  // Thay cột chứ không dựng lại bảng: xóa bảng khi đang bật khóa ngoại sẽ làm mất liên kết trao đổi – công việc.
+  `ALTER TABLE customer_tasks ADD COLUMN customer_ref INTEGER REFERENCES customers(id) ON DELETE CASCADE;
+   UPDATE customer_tasks SET customer_ref = customer_id;
+   DROP INDEX IF EXISTS idx_customer_tasks;
+   ALTER TABLE customer_tasks DROP COLUMN customer_id;
+   ALTER TABLE customer_tasks RENAME COLUMN customer_ref TO customer_id;
+   CREATE INDEX idx_customer_tasks ON customer_tasks(customer_id);
+   ALTER TABLE customer_activities ADD COLUMN customer_ref INTEGER REFERENCES customers(id) ON DELETE CASCADE;
+   UPDATE customer_activities SET customer_ref = customer_id;
+   DROP INDEX IF EXISTS idx_customer_activities;
+   ALTER TABLE customer_activities DROP COLUMN customer_id;
+   ALTER TABLE customer_activities RENAME COLUMN customer_ref TO customer_id;
+   CREATE INDEX idx_customer_activities ON customer_activities(customer_id, activity_date);`,
 ];
 
 /**

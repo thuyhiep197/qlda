@@ -95,7 +95,7 @@ export default function Tasks() {
                 <tr key={t.id} className={late ? 'j-late' : ''}>
                   <td className="nowrap">{fmtDate(t.created_at)}</td>
                   <td className="task-prov">{t.province_name ?? <span className="muted">—</span>}</td>
-                  <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name}</td>
+                  <td className="task-cust">{t.open_customer ? <Link to={`/customers/${t.customer_id}`}>{t.customer_name}</Link> : t.customer_name ?? <span className="muted">—</span>}</td>
                   <td className="task-name">
                     <Link to={`/tasks/${t.id}?g=${scope}`}><b>{t.title}</b></Link>
                     {t.sales_project_name && <div className="muted small">{t.sales_project_name}</div>}
@@ -127,7 +127,7 @@ export default function Tasks() {
 
 interface Target { id: number; name: string; projects: { id: number; name: string }[] }
 
-/** Giao việc mới (chọn khách hàng, dự án mình liên quan; có Xem tất cả thì mọi khách hàng) hoặc sửa một công việc; chỉ giao được cho người tham gia khách hàng / dự án đó */
+/** Giao việc mới (khách hàng không bắt buộc; chọn khách hàng, dự án mình liên quan, có Xem tất cả thì mọi khách hàng) hoặc sửa một công việc. Giao cho người tham gia khách hàng / dự án đó; không chọn khách hàng thì giao cho mọi nhân sự */
 /** Giao việc từ màn khách hàng / dự án: khách hàng cố định, quyền Công việc của phân hệ Khách hàng */
 export interface TaskPlace {
   customer: { id: number; name: string };
@@ -150,9 +150,8 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof d) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
   const projects = customers?.find((c) => String(c.id) === d.customer_id)?.projects ?? [];
-  const ready = !!d.customer_id;
   const { data: targetMembers } = useQuery<number[]>({
-    queryKey: ['tasks', 'members', task?.id, d.customer_id, d.sales_project_id], enabled: ready && !at,
+    queryKey: ['tasks', 'members', task?.id, d.customer_id, d.sales_project_id], enabled: !at,
     queryFn: () => api.get(`/tasks/members${task ? `?task=${task.id}` : `?customer=${d.customer_id}&project=${d.sales_project_id}`}`),
   });
   // Ở màn khách hàng, chọn một dự án: người tham gia dự án đó
@@ -160,7 +159,7 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
   const { data: project } = useQuery<{ member_ids: number[] }>({ queryKey: ['sales-project', d.sales_project_id], enabled: otherProject,
     queryFn: () => api.get(`/customers/${d.customer_id}/projects/${d.sales_project_id}`) });
   const members = !at ? targetMembers : otherProject ? project?.member_ids : at.members;
-  const people = !ready ? [] : keepLocked((users ?? []).filter((u) => members?.includes(u.id) || u.id === task?.assignee_id), locked, [task?.assignee_id]);
+  const people = keepLocked((users ?? []).filter((u) => members?.includes(u.id) || u.id === task?.assignee_id), locked, [task?.assignee_id]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -170,9 +169,9 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
       const body = { title: d.title, description: d.description, status: d.status, assignee_id: d.assignee_id || null, start_date: d.start_date || null, due_date: d.due_date || null };
       if (task) await api.patch(`/tasks/${task.id}`, body);
       else if (at) await api.post(`/customers/${at.customer.id}/tasks`, { ...body, sales_project_id: d.sales_project_id || null });
-      else await api.post('/tasks', { ...body, customer_id: Number(d.customer_id), sales_project_id: d.sales_project_id || null });
+      else await api.post('/tasks', { ...body, customer_id: Number(d.customer_id) || null, sales_project_id: d.sales_project_id || null });
       toast(task ? 'Đã lưu công việc' : 'Đã giao việc');
-      await refreshCustomer(Number(d.customer_id));
+      await refreshCustomer(Number(d.customer_id) || null);
       onClose();
     } catch (err) { toastError(err); } finally { setBusy(false); }
   };
@@ -186,23 +185,23 @@ export function TaskModal({ task, at, onClose }: { task?: CustomerTask; at?: Tas
       <form id="task-form" className="stack" onSubmit={submit}>
         <label className="field"><span>Tên công việc *</span><input required maxLength={300} autoFocus value={d.title} onChange={set('title')} /></label>
         <label className="field"><span>Mô tả</span><textarea rows={4} maxLength={4000} value={d.description} onChange={set('description')} placeholder="Nhấn Enter để xuống dòng, trình bày từng ý" /></label>
-        {task ? <div className="field"><span>Khách hàng / Dự án</span><div>{task.customer_name}{task.sales_project_name && ` › ${task.sales_project_name}`}</div></div> : (
+        {task ? <div className="field"><span>Khách hàng / Dự án</span><div>{task.customer_name ?? <span className="muted">Không gắn khách hàng</span>}{task.sales_project_name && ` › ${task.sales_project_name}`}</div></div> : (
           <div className="form-grid">
-            <label className="field"><span>Khách hàng *</span>
-              <SearchSelect required disabled={!!at} value={d.customer_id} onChange={(e) => setD({ ...d, customer_id: e.target.value, sales_project_id: '', assignee_id: '' })}>
-                <option value="">Chọn khách hàng…</option>
+            <label className="field"><span>Khách hàng</span>
+              <SearchSelect disabled={!!at} value={d.customer_id} onChange={(e) => setD({ ...d, customer_id: e.target.value, sales_project_id: '', assignee_id: '' })}>
+                <option value="">Không gắn khách hàng</option>
                 {customers?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </SearchSelect></label>
             <label className="field"><span>Dự án của khách hàng</span>
               <select disabled={!d.customer_id || !!at?.projectId} value={d.sales_project_id} onChange={(e) => setD({ ...d, sales_project_id: e.target.value, assignee_id: '' })}>
-                <option value="">Việc chung của khách hàng</option>
+                <option value="">{d.customer_id ? 'Việc chung của khách hàng' : 'Chọn khách hàng trước'}</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select></label>
           </div>
         )}
         <div className="form-grid">
           <label className="field"><span>Người thực hiện</span>
-            <SearchSelect value={d.assignee_id} disabled={!ready} onChange={set('assignee_id')}>
+            <SearchSelect value={d.assignee_id} onChange={set('assignee_id')}>
               <option value="">Chưa giao</option>
               {people.map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </SearchSelect></label>

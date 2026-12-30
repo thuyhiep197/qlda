@@ -9,7 +9,7 @@ import { countByPerson } from '../people.ts';
 import { syncJourneys } from '../journey-sync.ts';
 import { customerMembers, loadCustomerRef, mentionableIds, loadSalesProjectOf, projectOf, requireCustomerInfo, requireCustomerSubsystem, requireManage, requireMembers,
   visibleCustomersSql, visibleSalesProjectsSql } from '../customer-access.ts';
-import type { AuthUser, Permission } from '../permissions.ts';
+import { activeUsersWith, type AuthUser, type Permission } from '../permissions.ts';
 
 /** Hành trình khách hàng (quy trình I–IV) và công việc kinh doanh của khách hàng */
 const r = Router();
@@ -365,27 +365,35 @@ export function check<T>(fn: () => T): T {
   try { return fn(); } catch (e) { throw badRequest(e instanceof Error ? e.message : String(e)); }
 }
 
-/** Tạo công việc ở khách hàng / dự án (đã kiểm tra quyền, phạm vi) — dùng chung cho khối Công việc của khách hàng và phân hệ Công việc */
-export function createTask(user: AuthUser, c: { id: number; name: string }, spId: number | null, body: any) {
+/** Người được giao việc: việc của khách hàng / dự án → người tham gia; việc không gắn khách hàng → mọi nhân sự đang làm việc (trừ quản trị hệ thống) */
+export const taskMembers = (customerId: number | null, salesProjectId: number | null) =>
+  customerId ? [...customerMembers(customerId, salesProjectId)] : activeUsersWith([]);
+function requireAssignee(customerId: number | null, spId: number | null, id: number | null, before: number | null = null) {
+  if (customerId) requireMembers(customerId, spId, [id], [before]);
+  else if (id && id !== before && !taskMembers(null, null).includes(id)) throw badRequest('Người thực hiện không hợp lệ');
+}
+
+/** Tạo công việc ở khách hàng / dự án, hoặc không gắn khách hàng (c = null) (đã kiểm tra quyền, phạm vi) — dùng chung cho khối Công việc của khách hàng và phân hệ Công việc */
+export function createTask(user: AuthUser, c: { id: number; name: string } | null, spId: number | null, body: any) {
   const v = check(() => cleanTask(body || {}));
   activeUser(v.assignee_id);
-  requireMembers(c.id, spId, [v.assignee_id]);
+  requireAssignee(c?.id ?? null, spId, v.assignee_id);
   const { id } = run(`INSERT INTO customer_tasks(customer_id, title, description, assignee_id, start_date, due_date, status, created_by, done_at, sales_project_id)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`, c.id, v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, user.id, v.status === 'done' ? now() : null, spId);
-  if (v.assignee_id) notifyTask(v.assignee_id, user.id, { id, customer_id: c.id, sales_project_id: spId }, `${c.name}: ${v.title}`);
+    VALUES (?,?,?,?,?,?,?,?,?,?)`, c?.id ?? null, v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, user.id, v.status === 'done' ? now() : null, spId);
+  if (v.assignee_id) notifyTask(v.assignee_id, user.id, { id, customer_id: c?.id ?? null, sales_project_id: spId }, c ? `${c.name}: ${v.title}` : v.title);
   return get(`${TASK_SELECT} WHERE t.id = ?`, id);
 }
 /** Sửa công việc t (đã kiểm tra quyền, phạm vi) */
 export function updateTask(user: AuthUser, t: any, body: any) {
   const v = check(() => cleanTask({ ...t, ...body }));
   activeUser(v.assignee_id, t.assignee_id);
-  requireMembers(t.customer_id, t.sales_project_id, [v.assignee_id], [t.assignee_id]);
+  requireAssignee(t.customer_id, t.sales_project_id, v.assignee_id, t.assignee_id);
   const doneAt = v.status === 'done' ? t.done_at ?? now() : null;
   run('UPDATE customer_tasks SET title = ?, description = ?, assignee_id = ?, start_date = ?, due_date = ?, status = ?, updated_at = ?, done_at = ? WHERE id = ?',
     v.title, v.description, v.assignee_id, v.start_date, v.due_date, v.status, now(), doneAt, t.id);
   if (v.assignee_id && v.assignee_id !== t.assignee_id) {
-    const c = get<{ name: string }>('SELECT name FROM customers WHERE id = ?', t.customer_id)!;
-    notifyTask(v.assignee_id, user.id, t, `${c.name}: ${v.title}`);
+    const c = get<{ name: string }>('SELECT name FROM customers WHERE id = ?', t.customer_id);
+    notifyTask(v.assignee_id, user.id, t, c ? `${c.name}: ${v.title}` : v.title);
   }
 }
 

@@ -47,7 +47,7 @@ function TaskView({ t, group }: { t: Task; group: Scope }) {
     try { await api.patch(`/tasks/${t.id}`, { status }); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
   };
   const remove = async () => {
-    if (!confirm(`Xóa công việc "${t.title}"?${t.activities.length ? ' Các trao đổi đã ghi vẫn còn ở phần Trao đổi của khách hàng / dự án.' : ''}`)) return;
+    if (!confirm(`Xóa công việc "${t.title}"?${!t.activities.length ? '' : !t.customer_id ? ' Các trao đổi đã ghi cũng bị xóa.' : ' Các trao đổi đã ghi vẫn còn ở phần Trao đổi của khách hàng / dự án.'}`)) return;
     try { await api.del(`/tasks/${t.id}`); toast('Đã xóa công việc'); navigate(`/tasks?g=${group}`); await refreshCustomer(t.customer_id); } catch (e) { toastError(e); }
   };
   return (
@@ -55,7 +55,7 @@ function TaskView({ t, group }: { t: Task; group: Scope }) {
       <section className="cw-main">
         <div className="cw-head">
           <div className="grow" style={{ minWidth: 0 }}>
-            <div className="muted small ellipsis"><Link to={`/tasks?g=${group}`}>Công việc</Link> › {customer}{t.sales_project_name && <> › {project}</>}</div>
+            <div className="muted small ellipsis"><Link to={`/tasks?g=${group}`}>Công việc</Link>{customer && <> › {customer}</>}{t.sales_project_name && <> › {project}</>}</div>
             <h2 className="task-title">{t.title} <HelpButton /></h2>
             {late > 0 && <div className="overdue small row gap-xs"><AlertTriangle size={12} /> Quá hạn {late} ngày</div>}
           </div>
