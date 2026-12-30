@@ -4,7 +4,7 @@ import { History, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, queryClient } from '../api';
 import { useLockedUsers, useMe, useUsersBasic } from '../hooks';
 import { lockedLabel, personLabel, ROLE_LABELS, type PeopleRole } from '../people';
-import { phaseText, type HistoryRow, type HistoryScope } from '../people-history';
+import { byRole, phaseText, type HistoryRow, type HistoryScope } from '../people-history';
 import { fmtDate, today } from '../util';
 import { DateInput } from './fields';
 import { SearchSelect } from './SearchSelect';
@@ -52,10 +52,11 @@ function PeopleHistoryModal({ scope, id, canEdit, onClose }: { scope: HistorySco
         {isLoading ? <p className="muted">Đang tải…</p> : error ? <p className="overdue">{(error as Error).message}</p> : !rows?.length ? <p className="muted">Chưa có người phụ trách</p> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="table">
-              <thead><tr><th>Vai trò</th><th>Người phụ trách</th><th>Từ ngày</th><th>Đến ngày</th>{withPhase && <th>Giai đoạn</th>}<th>Ghi chú</th><th>Người cập nhật</th>{canEdit && <th />}</tr></thead>
-              <tbody>{rows.map((h) => (
+              <thead><tr><th>Người phụ trách</th><th>Từ ngày</th><th>Đến ngày</th>{withPhase && <th>Giai đoạn</th>}<th>Ghi chú</th><th>Người cập nhật</th>{canEdit && <th />}</tr></thead>
+              {byRole(rows).map(([role, list]) => <tbody key={role}>
+                <tr><th scope="rowgroup" className="ph-role" colSpan={5 + (withPhase ? 1 : 0) + (canEdit ? 1 : 0)}>{ROLE_LABELS[role]} <span className="muted">({list.length})</span></th></tr>
+                {list.map((h) => (
                 <tr key={h.id}>
-                  <td className="nowrap">{ROLE_LABELS[h.role]}</td>
                   <td>{h.to_date ? h.full_name : <b>{h.full_name}</b>}</td>
                   <td className="nowrap">{fmtDate(h.from_date) || '—'}</td>
                   <td className="nowrap">{h.to_date ? fmtDate(h.to_date) : <span className="lozenge lozenge-green">Đang phụ trách</span>}</td>
@@ -67,7 +68,7 @@ function PeopleHistoryModal({ scope, id, canEdit, onClose }: { scope: HistorySco
                     {!!me?.is_admin && h.to_date && <button type="button" className="icon-btn" aria-label={`Xóa ${h.full_name}`} data-tip="Xóa" onClick={() => remove(h)}><Trash2 size={14} /></button>}
                   </td>}
                 </tr>
-              ))}</tbody>
+              ))}</tbody>)}
             </table>
           </div>
         )}

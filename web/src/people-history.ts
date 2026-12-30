@@ -23,6 +23,13 @@ export function peopleChange(before: Ids, after: Ids) {
   return { changed: removed || added, removed };
 }
 
+/** Gom lịch sử theo vai trò, giữ thứ tự máy chủ trả về (đang phụ trách trước, rồi người cũ mới nhất trước) */
+export function byRole<T extends Pick<HistoryRow, 'role'>>(rows: T[]): [PeopleRole, T[]][] {
+  const groups = new Map<PeopleRole, T[]>();
+  for (const h of rows) groups.set(h.role, [...(groups.get(h.role) ?? []), h]);
+  return [...groups];
+}
+
 /** "Khảo sát, phân tích → Xây dựng"; đang phụ trách hoặc không đổi giai đoạn thì một tên */
 export function phaseText(h: Pick<HistoryRow, 'phase_from' | 'phase_to'>) {
   if (h.phase_from && h.phase_to && h.phase_from !== h.phase_to) return `${h.phase_from} → ${h.phase_to}`;
