@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, qs, refreshAll } from '../api';
 import { can, useComponents, useIssueModal, useProject, useProjects, useSprints, useUsersBasic, useVersions } from '../hooks';
@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react';
 import type { Issue, IssueType, Priority } from '../types';
 import { PRIORITIES, PRIORITY_LABELS, TYPE_LABELS, typeTip } from '../util';
 import { activeChoices, projectDevOptions } from '../people';
+import { collectPending, MAX_PENDING_FILES, pendingMarkdown } from '../pending-files';
 import { Modal, toast, toastError, TypeIcon } from './ui';
 
 const TYPE_HINTS: Record<IssueType, string> = {
@@ -67,13 +68,28 @@ export default function CreateIssueModal({ projectKey, defaults, onClose, onCrea
   // Chọn người thực hiện: quyền Giao việc; chọn sprint: quyền Sửa Backlog
   const canAssign = can(project?.permissions, 'issue.assign');
   const canSprint = can(project?.permissions, 'sprint.manage');
+  // Dán ảnh, tệp vào mô tả: ô Tệp đính kèm – Thêm. Issue chưa có mã nên giữ tệp ở đây, gửi kèm lúc bấm Tạo
+  const canAttach = can(project?.permissions, 'attachment.create');
+  const pending = useRef({ next: 0, files: new Map<number, File>() });
+  const holdFiles = (files: File[]) => {
+    if (collectPending(description, pending.current.files).files.length + files.length > MAX_PENDING_FILES) {
+      toastError(new Error(`Mỗi lần tạo issue đính kèm tối đa ${MAX_PENDING_FILES} tệp.`));
+      return '';
+    }
+    return files.map((f) => {
+      const id = pending.current.next++;
+      pending.current.files.set(id, f);
+      return pendingMarkdown(id, f);
+    }).join('\n');
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const issue = await api.post<Issue>('/issues', {
-        project_key: key, type, summary, description, note, priority,
+      const held = collectPending(description, pending.current.files);
+      const data = {
+        project_key: key, type, summary, description: held.description, note, priority,
         assignee_id: canAssign ? assignee || null : null,
         parent_id: type === 'epic' ? null : parent || null,
         sprint_id: type === 'epic' || type === 'subtask' || !canSprint ? null : sprint || null,
@@ -82,7 +98,16 @@ export default function CreateIssueModal({ projectKey, defaults, onClose, onCrea
         original_estimate: type !== 'epic' && estimate.trim() ? estimate : null, version_id: type !== 'subtask' && version ? Number(version) : null,
         component_id: type !== 'subtask' && type !== 'epic' && component ? Number(component) : null,
         dev_id: type !== 'epic' && dev ? Number(dev) : null,
-      });
+      };
+      let body: unknown = data;
+      if (held.files.length) {
+        const fd = new FormData();
+        fd.append('data', JSON.stringify(data));
+        held.files.forEach((f) => fd.append('files', f));
+        body = fd;
+      }
+      const issue = await api.post<Issue>('/issues', body);
+      pending.current.files.clear();
       toast(`Đã tạo ${issue.key}`);
       await refreshAll();
       if (more) {
@@ -137,7 +162,8 @@ export default function CreateIssueModal({ projectKey, defaults, onClose, onCrea
         </label>
         <label className="field span-2">
           <span>Mô tả <small className="muted">(hỗ trợ định dạng văn bản)</small></span>
-          <MentionTextarea rows={6} value={description} onChange={setDescription} members={project?.mention_members ?? project?.members ?? []} />
+          <MentionTextarea rows={6} value={description} onChange={setDescription} members={project?.mention_members ?? project?.members ?? []}
+            onHoldFiles={canAttach ? holdFiles : undefined} />
         </label>
         <label className="field span-2">
           <span>Ghi chú <small className="muted">({note.length}/100 ký tự)</small></span>

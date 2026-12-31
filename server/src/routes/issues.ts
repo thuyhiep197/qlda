@@ -22,12 +22,39 @@ r.get('/', (req, res) => {
   res.json(listIssues(req.user, req.query as IssueFilter));
 });
 
-r.post('/', (req, res) => {
-  const key = String(req.body?.project_key || '').toUpperCase();
-  const project = get('SELECT * FROM projects WHERE key = ?', key);
-  if (!project) throw badRequest('Dự án không hợp lệ');
-  const perms = requireProjectAccess(req.user, project.id);
-  res.status(201).json(createIssue(req.user, project.id, perms, req.body));
+/**
+ * Tạo issue. Gửi JSON như thường, hoặc multipart khi mô tả có ảnh/tệp dán sẵn: trường data (JSON) + files;
+ * trong mô tả, "](pending:0)", "](pending:1)"… là tệp thứ 0, 1… và được thay bằng địa chỉ thật.
+ */
+r.post('/', upload.array('files'), (req, res) => {
+  const files = (req.files as Express.Multer.File[]) || [];
+  try {
+    let data = req.body;
+    if (req.is('multipart/form-data')) {
+      try { data = JSON.parse(String(req.body?.data)); } catch { throw badRequest('Dữ liệu gửi lên không hợp lệ'); }
+    }
+    const key = String(data?.project_key || '').toUpperCase();
+    const project = get('SELECT * FROM projects WHERE key = ?', key);
+    if (!project) throw badRequest('Dự án không hợp lệ');
+    const perms = requireProjectAccess(req.user, project.id);
+    if (files.length && !perms.has('attachment.create')) throw forbidden('Bạn không có quyền thêm tệp đính kèm');
+    const issue = tx(() => {
+      const created = createIssue(req.user, project.id, perms, data);
+      if (!files.length) return created;
+      const urls = files.map((f) => {
+        const { id } = run('INSERT INTO attachments(issue_id, uploader_id, filename, stored_name, mime, size, created_at, inline) VALUES (?,?,?,?,?,?,?,1)',
+          created.id, req.user.id, utf8Name(f.originalname), f.filename, f.mimetype, f.size, now());
+        return `/api/issues/attachments/${id}${/^image\/(png|jpe?g|gif|webp|bmp)$/.test(f.mimetype) ? '?inline=1' : ''}`;
+      });
+      const description = String(data.description || '').replace(/\]\(pending:(\d+)\)/g, (all, n) => (urls[Number(n)] ? `](${urls[Number(n)]})` : all));
+      run('UPDATE issues SET description = ? WHERE id = ?', description || null, created.id);
+      return fetchIssue('id', created.id);
+    });
+    res.status(201).json(issue);
+  } catch (e) {
+    files.forEach((f) => fs.rm(f.path, { force: true }, () => {}));
+    throw e;
+  }
 });
 
 r.get('/:key', (req, res) => {

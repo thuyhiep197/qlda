@@ -13,6 +13,8 @@ interface Props {
   members: UserBasic[];
   /** Có mã issue thì cho dán / kéo thả ảnh, tệp (tự lưu vào tệp đính kèm của issue) */
   issueKey?: string;
+  /** Chưa có mã issue (form Tạo issue): form giữ tệp và trả về đoạn Markdown để chèn; rỗng = không nhận */
+  onHoldFiles?: (files: File[]) => string;
   rows?: number;
   placeholder?: string;
   autoFocus?: boolean;
@@ -25,7 +27,7 @@ interface Props {
  * Ô soạn thảo kiểu Jira: gõ @ để nhắc thành viên (chèn @tên_đăng_nhập),
  * Ctrl+V ảnh chụp màn hình hoặc kéo thả tệp để đính kèm và chèn ngay vào nội dung.
  */
-export function MentionTextarea({ value, onChange, members, issueKey, rows = 4, placeholder, autoFocus, onKeyDown, onUploadingChange }: Props) {
+export function MentionTextarea({ value, onChange, members, issueKey, onHoldFiles, rows = 4, placeholder, autoFocus, onKeyDown, onUploadingChange }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const latest = useRef(value);
   latest.current = value;
@@ -77,6 +79,22 @@ export function MentionTextarea({ value, onChange, members, issueKey, rows = 4, 
     }
     onKeyDown?.(e);
   };
+
+  const canAttach = !!issueKey || !!onHoldFiles;
+
+  /** Form Tạo issue: chèn đoạn Markdown của tệp đang giữ vào chỗ con trỏ, trên dòng riêng */
+  const hold = (files: File[]) => {
+    const md = files.length ? onHoldFiles?.(files) : '';
+    if (!md) return;
+    const el = ref.current;
+    setQuery(null);
+    const cur = latest.current;
+    const start = el?.selectionStart ?? cur.length, end = el?.selectionEnd ?? start;
+    const head = `${cur.slice(0, start)}${start > 0 && cur[start - 1] !== '\n' ? '\n' : ''}${md}\n`;
+    onChange(head + cur.slice(cur[end] === '\n' ? end + 1 : end));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(head.length, head.length); });
+  };
+  const attach = (files: File[]) => { if (issueKey) upload(files); else hold(files); };
 
   /** Tải tệp lên issue rồi thay chỗ giữ chỗ bằng ảnh / liên kết Markdown. */
   const upload = async (files: File[]) => {
@@ -132,17 +150,17 @@ export function MentionTextarea({ value, onChange, members, issueKey, rows = 4, 
           const text = cd.getData('text/plain');
           if (text.trim() && /urn:schemas-microsoft-com:office|<meta name=ProgId content=(Word|Excel)/i.test(cd.getData('text/html'))) return;
           e.preventDefault();
-          if (!issueKey) { toastError(new Error('Ảnh và tệp chỉ dán được sau khi đã tạo issue: hãy tạo issue rồi dán vào mô tả hoặc bình luận.')); return; }
+          if (!canAttach) { toastError(new Error('Không dán được ảnh, tệp vào ô này.')); return; }
           // Ảnh chụp màn hình không có tên thật → đặt tên theo thời điểm; tệp copy từ thư mục giữ nguyên tên
-          upload(files.map((f, i) => (f.type.startsWith('image/') && /^image\.\w+$/i.test(f.name)
+          attach(files.map((f, i) => (f.type.startsWith('image/') && /^image\.\w+$/i.test(f.name)
             ? new File([f], `anh-dan-${stamp()}${i ? `-${i}` : ''}.${f.type.split('/')[1] || 'png'}`, { type: f.type }) : f)));
         }}
-        onDragOver={(e) => { if (issueKey && e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
+        onDragOver={(e) => { if (canAttach && e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
         onDrop={(e) => {
-          if (!issueKey || !e.dataTransfer.files.length) return;
+          if (!canAttach || !e.dataTransfer.files.length) return;
           e.preventDefault();
           e.stopPropagation();
-          upload(Array.from(e.dataTransfer.files));
+          attach(Array.from(e.dataTransfer.files));
         }}
       />
       {query && matches.length > 0 && (
@@ -158,12 +176,12 @@ export function MentionTextarea({ value, onChange, members, issueKey, rows = 4, 
         </div>
       )}
       <div className="mention-hint muted small">
-        {issueKey && <>
+        {canAttach && <>
           <button type="button" className="btn btn-subtle btn-sm attach-btn" disabled={uploading > 0} onClick={() => fileRef.current?.click()}
-            data-tip="Chọn tệp (Word, Excel, PDF, ảnh…) để đính kèm vào bình luận"><Paperclip size={14} /> Đính kèm tệp</button>
-          <input ref={fileRef} type="file" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; upload(fs); }} />
+            data-tip="Chọn tệp (Word, Excel, PDF, ảnh…) để đính kèm vào nội dung"><Paperclip size={14} /> Đính kèm tệp</button>
+          <input ref={fileRef} type="file" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; attach(fs); }} />
         </>}
-        <span>Gõ <b>@</b> để nhắc thành viên{issueKey ? <> · Dán (Ctrl+V) hoặc kéo thả ảnh, tệp vào đây</> : null}</span>
+        <span>Gõ <b>@</b> để nhắc thành viên{canAttach ? <> · Dán (Ctrl+V) hoặc kéo thả ảnh, tệp vào đây</> : null}</span>
         {uploading > 0 && <b>· Đang tải tệp lên…</b>}
       </div>
     </div>

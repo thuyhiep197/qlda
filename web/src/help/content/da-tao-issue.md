@@ -15,7 +15,7 @@ Form **Tạo issue** dùng để thêm một công việc vào dự án. Mở fo
 ![Form Tạo issue](/help/img/da-tao-issue.webp)
 
 1. **Dự án** và **Loại issue** — rê chuột lên từng loại để xem gợi ý.
-2. **Tiêu đề** (bắt buộc); bên dưới là **Mô tả** (gõ `@` để nhắc tên) và **Ghi chú** (tối đa 100 ký tự).
+2. **Tiêu đề** (bắt buộc); bên dưới là **Mô tả** (gõ `@` để nhắc tên; dán, kéo thả hoặc chọn ảnh, tệp để chèn vào mô tả — cần quyền **Tệp đính kèm – Thêm**, tối đa 10 tệp, được lưu khi bấm **Tạo**) và **Ghi chú** (tối đa 100 ký tự).
 3. **Thuộc Epic** / **Issue cha**, **Người thực hiện**, **Độ ưu tiên**, **Sprint**, điểm, ước lượng thời gian, mô-đun, Dev phụ trách, ngày, nhãn.
 4. **Tạo tiếp issue khác** và nút **Tạo**.
 
