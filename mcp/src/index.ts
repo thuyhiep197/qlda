@@ -11,9 +11,9 @@ import { QldaClient } from './client.ts';
 import { registerTools } from './tools.ts';
 
 const api = QldaClient.fromEnv();
-const server = new McpServer({ name: 'qlda', version: '1.0.0' }, {
+const server = new McpServer({ name: 'qlda', version: '1.1.0' }, {
   instructions: 'Công cụ quản lý dự án QLDA (kiểu Jira). Issue có mã dạng DEMO-12; dự án có mã dạng DEMO. '
-    + 'Tra status_id / user id bằng qlda_get_project trước khi tạo / sửa issue; chuyển trạng thái theo tên bằng qlda_transition_issue. '
+    + 'Tra status_id / user id bằng qlda_get_project trước khi tạo / sửa issue; đổi trạng thái issue theo tên bằng qlda_update_issue_status. '
     + 'Mọi thao tác chạy bằng quyền của tài khoản đã cấu hình.',
 });
 registerTools(server, api, { readOnly: process.env.QLDA_READONLY === '1' });

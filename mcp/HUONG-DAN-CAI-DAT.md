@@ -94,6 +94,14 @@ Trên Claude Code có thể gõ thêm `/mcp` để thấy `qlda` ở trạng th�
 
 ---
 
+## Cập nhật lên bản mới
+
+1. Nhận `qlda-mcp.zip` bản mới, giải nén đè lên thư mục đã cài ở bước 2.
+2. Mở PowerShell tại thư mục đó, chạy lại `npm install`.
+3. Mở lại Claude. API key và cấu hình ở bước 4 giữ nguyên.
+
+---
+
 ## Tùy chọn: chế độ chỉ xem
 
 Nếu chỉ muốn Claude tra cứu và báo cáo, không sửa gì, thêm biến `QLDA_READONLY=1`:

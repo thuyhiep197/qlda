@@ -1,6 +1,6 @@
 {
   "name": "qlda-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "MCP server cho QLDA: cho Claude / trợ lý AI thao tác dự án, issue, sprint, báo cáo… qua API của QLDA",
@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node --import tsx src/index.ts",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/tools.test.ts",
     "inspect": "npx @modelcontextprotocol/inspector node --import tsx src/index.ts"
   },
   "dependencies": {

@@ -91,7 +91,7 @@ export class QldaClient {
   post<T = any>(p: string, body?: unknown, query?: Query) { return this.request<T>('POST', p, { body: body ?? {}, query }); }
   patch<T = any>(p: string, body: unknown) { return this.request<T>('PATCH', p, { body }); }
   put<T = any>(p: string, body: unknown) { return this.request<T>('PUT', p, { body }); }
-  del<T = any>(p: string) { return this.request<T>('DELETE', p); }
+  del<T = any>(p: string, query?: Query) { return this.request<T>('DELETE', p, { query }); }
 
   /** Tải tệp trên máy lên (multipart, trường `field`). */
   async upload<T = any>(apiPath: string, field: string, filePaths: string[], query?: Query): Promise<T> {
